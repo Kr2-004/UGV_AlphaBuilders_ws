@@ -40,7 +40,9 @@ case "$1" in
     trap 'exit 0' INT TERM HUP
     rviz2 -d "$DIR/mapa.rviz" ;;
   guardar_mapa)
-    mkdir -p "$DATOS" && ros2 run nav2_map_server map_saver_cli -f "$DATOS/mapa_$(date +%H%M%S)" ;;
+    # con nombre de misión queda junto a sus fotos y sale en el informe
+    if [ -n "$2" ]; then SALIDA="$DATOS/datos/$2/mapa"; else SALIDA="$DATOS/mapa_$(date +%H%M%S)"; fi
+    mkdir -p "$(dirname "$SALIDA")" && ros2 run nav2_map_server map_saver_cli -f "$SALIDA" ;;
   teleop)
     echo "i adelante, coma atrás, j/l girar, k PARAR. Mantener la tecla. Ctrl+C sale."
     exec ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.15 -p turn:=1.5 ;;
