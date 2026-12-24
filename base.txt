@@ -1,0 +1,3 @@
+# Repo de terceros, URL y commit sobre el que se aplica su parche
+ugv_ws https://github.com/DUDULRX/ugv_ws.git 164b5038ba0c9e2ccea7a5c470ee8e668252e8c7
+ugv_jetson https://github.com/waveshareteam/ugv_jetson.git 07db3c2826308823abd30abdb23901787beb9a4d

@@ -1,0 +1,69 @@
+diff --git a/app.py b/app.py
+index 6e9d0a4..33c1caf 100644
+--- a/app.py
++++ b/app.py
+@@ -16,9 +16,9 @@ device_name = "alsa_output.usb-Solid_State_System_Co._Ltd._USB_PnP_Audio_Device_
+ set_default_sink(device_name)
+ 
+ # JETSON ORIN NANO
+-base = BaseController('/dev/ttyTHS0', 115200)
++#base = BaseController('/dev/ttyTHS0', 115200)
+ # JETSON ORIN NX
+-# base = BaseController('/dev/ttyTHS1', 115200)
++base = BaseController('/dev/ttyTHS1', 115200)
+ 
+ threading.Thread(target=lambda: base.breath_light(20), daemon=True).start()
+ 
+diff --git a/config.yaml b/config.yaml
+index 657cdd5..34c839c 100644
+--- a/config.yaml
++++ b/config.yaml
+@@ -15,9 +15,9 @@ audio_config:
+ base_config:
+   add_osd: false
+   extra_sensor: false
+-  main_type: 2
++  main_type: 3
+   module_type: 0
+-  robot_name: UGV Rover
++  robot_name: UGV Beast
+   sbc_version: 0.91
+   use_lidar: false
+ cmd_config:
+diff --git a/os_info.py b/os_info.py
+index 1e5c065..890f2d0 100644
+--- a/os_info.py
++++ b/os_info.py
+@@ -24,6 +24,7 @@ class SystemInfo(threading.Thread):
+         self.wifi_mode = "None"
+ 
+         self.update_interval = 2
++        self.jetson = None
+ 
+         super(SystemInfo, self).__init__()
+         self.__flag = threading.Event()
+@@ -48,11 +49,19 @@ class SystemInfo(threading.Thread):
+         threading.Thread(target=self.update_folder_size, daemon=True).start()
+ 
+     def get_info_jtop(self):
+-        with jtop() as jetson:
+-            if jetson.ok():
+-                self.cpu_temp = round(jetson.stats['Temp cpu'], 2)
+-                self.ram = round(jetson.memory['RAM']['used']/jetson.memory['RAM']['tot']*100, 2)
+-                self.cpu_load = jetson.stats['CPU1']
++        try:
++            if self.jetson is None:
++                self.jetson = jtop()
++                self.jetson.start()
++            if self.jetson.ok():
++                self.cpu_temp = round(self.jetson.stats['Temp cpu'], 2)
++                self.ram = round(self.jetson.memory['RAM']['used']/self.jetson.memory['RAM']['tot']*100, 2)
++                self.cpu_load = self.jetson.stats['CPU1']
++        except Exception as e:
++            print(f"jtop: {e}")
++            if self.jetson is not None:
++                self.jetson.close()
++                self.jetson = None
+ 
+     def get_ip_address(self, interface):
+         try:

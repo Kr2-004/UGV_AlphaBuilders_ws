@@ -1,0 +1,1 @@
+SUBSYSTEM=="video4linux", ATTRS{idVendor}=="0abd", ATTRS{idProduct}=="8050", ATTR{index}=="0", SYMLINK+="ugv_ptcam"
