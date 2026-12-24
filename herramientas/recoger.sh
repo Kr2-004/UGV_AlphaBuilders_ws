@@ -5,6 +5,7 @@ set -e
 ROBOT_IP=${ROBOT_IP:-192.168.113.57}
 OUT=${1:-"$(cd "$(dirname "$0")/.." && pwd)"}
 R() { ssh jetson@"$ROBOT_IP" "$@"; }
+OUT="$OUT/fabrica"
 mkdir -p "$OUT"/{parches,sistema}
 {
   echo "# Repo de terceros, URL y commit sobre el que se aplica su parche"

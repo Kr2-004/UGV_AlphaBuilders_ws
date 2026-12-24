@@ -16,10 +16,10 @@ source /opt/ros/humble/setup.bash
 
 # descubrimiento directo hacia la IP del robot
 export FASTRTPS_DEFAULT_PROFILES_FILE=/tmp/fastdds_obra_$ROBOT_IP.xml
-sed "s/192\.168\.113\.57/$ROBOT_IP/" "$DIR/../pc/fastdds_robot.xml" > "$FASTRTPS_DEFAULT_PROFILES_FILE"
+sed "s/192\.168\.113\.57/$ROBOT_IP/" "$DIR/fastdds_robot.xml" > "$FASTRTPS_DEFAULT_PROFILES_FILE"
 
 REPO=UGV_AlphaBuilders_ws          # clon en la carpeta personal del robot
-OBRA=$REPO/propios/obra
+OBRA=$REPO/robot
 
 case "$1" in
   actualizar) ssh jetson@"$ROBOT_IP" git -C $REPO pull --ff-only ;;

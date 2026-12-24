@@ -6,8 +6,8 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 "$REPO/herramientas/recoger.sh" "$TMP" >/dev/null || { echo "No se pudo leer el robot"; exit 2; }
 CAMBIOS=0
-diff -u "$REPO/base.txt" "$TMP/base.txt" || CAMBIOS=1
-for d in parches sistema; do diff -ru "$REPO/$d" "$TMP/$d" || CAMBIOS=1; done
+diff -u "$REPO/fabrica/base.txt" "$TMP/fabrica/base.txt" || CAMBIOS=1
+for d in parches sistema; do diff -ru "$REPO/fabrica/$d" "$TMP/fabrica/$d" || CAMBIOS=1; done
 
 # el clon del robot: sin cambios locales y en el mismo commit que GitHub
 CLON=$(ssh jetson@"$ROBOT_IP" 'git -C UGV_AlphaBuilders_ws status --porcelain; git -C UGV_AlphaBuilders_ws rev-parse HEAD') || exit 2
