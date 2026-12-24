@@ -1,0 +1,9 @@
+{
+  "mission_id": "OF-20261224-01",
+  "project_id": "Oficina (prueba)",
+  "floor_id": "por confirmar",
+  "puntos": [
+    {"point_id": "P01", "elemento": "por confirmar", "pan": 0, "tilt": 10},
+    {"point_id": "P02", "elemento": "por confirmar", "pan": 0, "tilt": 10}
+  ]
+}

@@ -1,0 +1,557 @@
+diff --git a/ros2_humble.sh b/ros2_humble.sh
+index b0f1608..9f97c8d 100644
+--- a/ros2_humble.sh
++++ b/ros2_humble.sh
+@@ -2,15 +2,20 @@
+ 
+ # Function to start the container
+ enter_container() {
++    if find / -name "ugv_jetson" 2>/dev/null | grep -q "ugv_jetson"; then
++        container_name="ugv_jetson_ros_humble"
++    else
++        container_name="ugv_rpi_ros_humble"
++    fi
++
+     echo "Entering the container..."
+-    docker start ugv_rpi_ros_humble
++    docker start "$container_name"
+     if [ $? -eq 0 ]; then
+         echo "Container started successfully."
+         echo "Executing docker exec command to open a bash shell in the container..."
+-        docker exec -it ugv_rpi_ros_humble /bin/bash -c "/home/ws/ugv_ws/remotessh.sh"
++        docker exec -it "$container_name" /bin/bash -c "service ssh start"
+         if [ $? -eq 0 ]; then
+             echo "Opened bash shell in the container."
+-            exit
+         else
+             echo "Failed to open bash shell in the container."
+         fi
+@@ -18,24 +23,5 @@ enter_container() {
+         echo "Failed to enter the container, please check the error."
+     fi
+ }
+-
+-# Main menu function
+-main_menu() {
+-    while true; do
+-        echo "Please choose an option:"
+-        echo "1. Enter container"
+-        read -p "Enter the option number and press Enter: " choice
+-        
+-        case $choice in
+-            1)
+-                enter_container
+-                ;;
+-            *)
+-                echo "Invalid option, please try again."
+-                ;;
+-        esac
+-    done
+-}
+-
+-# Call the main menu function
+-main_menu
++# Call the function
++enter_container
+diff --git a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py
+index fc09523..0306467 100644
+--- a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py
++++ b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py
+@@ -10,6 +10,16 @@ from std_msgs.msg import Header, Float32MultiArray, Float32
+ from geometry_msgs.msg import Twist
+ from sensor_msgs.msg import Imu, MagneticField
+ import math
++import os
++
++def is_jetson():
++    result = any("ugv_jetson" in root for root, dirs, files in os.walk("/"))
++    return result
++
++if is_jetson():
++    serial_port = '/dev/ttyTHS1'
++else:
++    serial_port = '/dev/ttyAMA0'
+ 
+ # Helper class for reading lines from a serial port
+ class ReadLine:
+@@ -96,7 +106,7 @@ class ugv_bringup(Node):
+         self.odom_publisher_ = self.create_publisher(Float32MultiArray, "odom/odom_raw", 100)
+         self.voltage_publisher_ = self.create_publisher(Float32, "voltage", 50)
+         # Initialize the base controller with the UART port and baud rate
+-        self.base_controller = BaseController('/dev/ttyAMA0', 115200)
++        self.base_controller = BaseController(serial_port, 115200)
+         # Timer to periodically execute the feedback loop
+         self.feedback_timer = self.create_timer(0.001, self.feedback_loop)
+ 
+diff --git a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py
+index 6c3508f..8723dca 100644
+--- a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py
++++ b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py
+@@ -8,9 +8,21 @@ from sensor_msgs.msg import JointState
+ from std_msgs.msg import Float32, Float32MultiArray
+ import subprocess
+ import time
++import os
++
++def is_jetson():
++    result = any("ugv_jetson" in root for root, dirs, files in os.walk("/"))
++    return result
++
++if is_jetson():
++    serial_port = '/dev/ttyTHS1'
++else:
++    serial_port = '/dev/ttyAMA0'
++
++HEARTBEAT_MS = 1000
+ 
+ # Initialize serial communication with the UGV
+-ser = serial.Serial('/dev/ttyAMA0', 115200, timeout=1)
++ser = serial.Serial(serial_port, 115200, timeout=1)
+ 
+ class UgvDriver(Node):
+     def __init__(self, name):
+@@ -28,6 +40,14 @@ class UgvDriver(Node):
+         # Subscribe to voltage data (voltage topic)
+         self.voltage_sub = self.create_subscription(Float32, 'voltage', self.voltage_callback, 10)
+ 
++        # Temporizador de parada del ESP32: frena si pasan HEARTBEAT_MS sin ordenes.
++        # Se pierde si el ESP32 se reinicia, por eso se reenvia cada 5 s.
++        self.send_heartbeat_delay()
++        self.create_timer(5.0, self.send_heartbeat_delay)
++
++    def send_heartbeat_delay(self):
++        ser.write((json.dumps({'T': 136, 'cmd': HEARTBEAT_MS}) + "\n").encode())
++
+     # Callback for processing velocity commands
+     def cmd_vel_callback(self, msg):
+         linear_velocity = msg.linear.x
+@@ -41,7 +61,11 @@ class UgvDriver(Node):
+                 angular_velocity = -0.2
+ 
+         # Send the velocity data to the UGV as a JSON string
+-        data = json.dumps({'T': '13', 'X': linear_velocity, 'Z': angular_velocity}) + "\n"
++        # T:1 en vez de T:13: el ESP32 instalado no frena solo tras un T:13.
++        # 0.141 m = separacion entre orugas del Beast.
++        left = float(linear_velocity - angular_velocity * 0.141 / 2.0)
++        right = float(linear_velocity + angular_velocity * 0.141 / 2.0)
++        data = json.dumps({'T': 1, 'L': left, 'R': right}) + "\n"
+         ser.write(data.encode())
+ 
+     # Callback for processing joint state updates
+diff --git a/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py b/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py
+index 2365822..227df6d 100644
+--- a/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py
++++ b/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py
+@@ -1,38 +1,48 @@
+ #!/usr/bin/env python
+ # encoding: utf-8
+ 
+-#public lib
+ import os
+ import time
+ import getpass
+ import threading
+ from time import sleep
+ 
+-#ros lib
+ import rclpy
+ from rclpy.node import Node
+ from geometry_msgs.msg import Twist
+ from sensor_msgs.msg import Joy
+-from actionlib_msgs.msg import GoalID
+ from std_msgs.msg import Int32, Bool
++import pygame
+ 
++def get_joystick_names():
++    pygame.init()
++    pygame.joystick.init()
++
++    joystick_names = []
++    joystick_count = pygame.joystick.get_count()
++    
++    if joystick_count == 0:
++        print("no")
++    else:
++        for i in range(joystick_count):
++            joystick = pygame.joystick.Joystick(i)
++            joystick.init()
++            joystick_names.append(joystick.get_name())
++    print(joystick_names)
++    pygame.quit()
++    return joystick_names
++    
+ class JoyTeleop(Node):
+ 	def __init__(self,name):
+ 		super().__init__(name)
+-		self.Joy_active = False
+-		self.Buzzer_active = False
+-		self.RGBLight_index = 0
+-		self.cancel_time = time.time()
++		self.Joy_active = True
+ 		self.user_name = getpass.getuser()
+ 		self.linear_Gear = 1
+ 		self.angular_Gear = 1
+ 		
+ 		#create pub
+-		self.pub_goal = self.create_publisher(GoalID,"move_base/cancel",10)
+ 		self.pub_cmdVel = self.create_publisher(Twist,'cmd_vel',  10)
+-		self.pub_Buzzer = self.create_publisher(Bool,"Buzzer",  1)
+ 		self.pub_JoyState = self.create_publisher(Bool,"JoyState",  10)
+-		self.pub_RGBLight = self.create_publisher(Int32,"RGBLight" , 10)
+ 		
+ 		#create sub
+ 		self.sub_Joy = self.create_subscription(Joy,'joy', self.buttonCallback,10)
+@@ -44,45 +54,35 @@ class JoyTeleop(Node):
+ 		self.xspeed_limit = self.get_parameter('xspeed_limit').get_parameter_value().double_value
+ 		self.yspeed_limit = self.get_parameter('yspeed_limit').get_parameter_value().double_value
+ 		self.angular_speed_limit = self.get_parameter('angular_speed_limit').get_parameter_value().double_value
+-		
+-		
++		joysticks = get_joystick_names()
++		self.joysticks = joysticks[0] if len(joysticks) != 0 else "no"
++		self.switch_dict = {
++			"Xbox 360 Controller": [9,10,3],
++			"SHANWAN Android Gamepad": [13,14,2],
++		}
++
+ 	def buttonCallback(self,joy_data):
++		print(joy_data)
+ 		if not isinstance(joy_data, Joy): return
+ 		if self.user_name == "root": self.user_jetson(joy_data)
+ 		else: self.user_pc(joy_data)
+-		
++    
+ 	def user_jetson(self, joy_data):
+-		#cancel nav
+-		if joy_data.buttons[9] == 1: self.cancel_nav()
+-		#RGBLight
+-		if joy_data.buttons[7] == 1:
+-                    RGBLight_ctrl = Int32()
+-                    if self.RGBLight_index < 6:
+-                        RGBLight_ctrl.data = self.RGBLight_index
+-                        for i in range(3): self.pub_RGBLight.publish(RGBLight_ctrl)
+-                    else: self.RGBLight_index = 0
+-                    self.RGBLight_index += 1
+-		#Buzzer
+-		if joy_data.buttons[11] == 1:
+-			Buzzer_ctrl = Bool() 
+-			self.Buzzer_active=not self.Buzzer_active
+-			Buzzer_ctrl.data =self.Buzzer_active
+-			for i in range(3): self.pub_Buzzer.publish(Buzzer_ctrl)
+-        #linear Gear control
+-		if joy_data.buttons[13] == 1:
++			#linear Gear control
++		if joy_data.buttons[self.switch_dict[self.joysticks][0]] == 1:
+ 			if self.linear_Gear == 1.0: self.linear_Gear = 1.0 / 3
+ 			elif self.linear_Gear == 1.0 / 3: self.linear_Gear = 2.0 / 3
+ 			elif self.linear_Gear == 2.0 / 3: self.linear_Gear = 1
+-        # angular Gear control
+-		if joy_data.buttons[14] == 1:
++			# angular Gear control
++		if joy_data.buttons[self.switch_dict[self.joysticks][1]] == 1:
+ 			if self.angular_Gear == 1.0: self.angular_Gear = 1.0 / 4
+ 			elif self.angular_Gear == 1.0 / 4: self.angular_Gear = 1.0 / 2
+ 			elif self.angular_Gear == 1.0 / 2: self.angular_Gear = 3.0 / 4
+ 			elif self.angular_Gear == 3.0 / 4: self.angular_Gear = 1.0
+ 		xlinear_speed = self.filter_data(joy_data.axes[1]) * self.xspeed_limit * self.linear_Gear
+-        #ylinear_speed = self.filter_data(joy_data.axes[2]) * self.yspeed_limit * self.linear_Gear
++			#ylinear_speed = self.filter_data(joy_data.axes[2]) * self.yspeed_limit * self.linear_Gear
+ 		ylinear_speed = self.filter_data(joy_data.axes[0]) * self.yspeed_limit * self.linear_Gear
+-		angular_speed = self.filter_data(joy_data.axes[2]) * self.angular_speed_limit * self.angular_Gear
++		angular_speed = self.filter_data(joy_data.axes[self.switch_dict[self.joysticks][2]]) * self.angular_speed_limit * self.angular_Gear
+ 		if xlinear_speed > self.xspeed_limit: xlinear_speed = self.xspeed_limit
+ 		elif xlinear_speed < -self.xspeed_limit: xlinear_speed = -self.xspeed_limit
+ 		if ylinear_speed > self.yspeed_limit: ylinear_speed = self.yspeed_limit
+@@ -95,35 +95,22 @@ class JoyTeleop(Node):
+ 		twist.angular.z = angular_speed
+ 		if self.Joy_active == True:
+ 			print("joy control now")
+-			for i in range(3): self.pub_cmdVel.publish(twist)
++			self.pub_cmdVel.publish(twist)
+         
+ 	def user_pc(self, joy_data):
+-
+-        # Cancel
+-		if joy_data.axes[5] == -1: self.cancel_nav()
+-		if joy_data.buttons[5] == 1:
+-			if self.RGBLight_index < 6:
+-				self.pub_RGBLight.publish(self.RGBLight_index)
+-                # print ("pub RGBLight success")
+-			else: self.RGBLight_index = 0
+-			self.RGBLight_index += 1
+-		if joy_data.buttons[7] == 1:
+-			self.Buzzer_active=not self.Buzzer_active
+-            # print "self.Buzzer_active: ", self.Buzzer_active
+-			self.pub_Buzzer.publish(self.Buzzer_active)
+-        # Gear control
+-		if joy_data.buttons[9] == 1:
++			# Gear control
++		if joy_data.buttons[self.switch_dict[self.joysticks][0]] == 1:
+ 			if self.linear_Gear == 1.0: self.linear_Gear = 1.0 / 3
+ 			elif self.linear_Gear == 1.0 / 3: self.linear_Gear = 2.0 / 3
+ 			elif self.linear_Gear == 2.0 / 3: self.linear_Gear = 1
+-		if joy_data.buttons[10] == 1:
++		if joy_data.buttons[self.switch_dict[self.joysticks][1]] == 1:
+ 			if self.angular_Gear == 1.0: self.angular_Gear = 1.0 / 4
+ 			elif self.angular_Gear == 1.0 / 4: self.angular_Gear = 1.0 / 2
+ 			elif self.angular_Gear == 1.0 / 2: self.angular_Gear = 3.0 / 4
+ 			elif self.angular_Gear == 3.0 / 4: self.angular_Gear = 1.0
+ 		xlinear_speed = self.filter_data(joy_data.axes[1]) * self.xspeed_limit * self.linear_Gear
+ 		ylinear_speed = self.filter_data(joy_data.axes[0]) * self.yspeed_limit * self.linear_Gear
+-		angular_speed = self.filter_data(joy_data.axes[2]) * self.angular_speed_limit * self.angular_Gear
++		angular_speed = self.filter_data(joy_data.axes[self.switch_dict[self.joysticks][2]]) * self.angular_speed_limit * self.angular_Gear
+ 		if xlinear_speed > self.xspeed_limit: xlinear_speed = self.xspeed_limit
+ 		elif xlinear_speed < -self.xspeed_limit: xlinear_speed = -self.xspeed_limit
+ 		if ylinear_speed > self.yspeed_limit: ylinear_speed = self.yspeed_limit
+@@ -134,26 +121,15 @@ class JoyTeleop(Node):
+ 		twist.linear.x = xlinear_speed
+ 		twist.linear.y = ylinear_speed
+ 		twist.angular.z = angular_speed
+-		for i in range(3): self.pub_cmdVel.publish(twist)
++		self.pub_cmdVel.publish(twist)
+         
+ 	def filter_data(self, value):
+ 		if abs(value) < 0.2: value = 0
+-		return value
+-		
+-	def cancel_nav(self):
+-		now_time = time.time()
+-		if now_time - self.cancel_time > 1:
+-			Joy_ctrl = Bool()
+-			self.Joy_active = not self.Joy_active
+-			Joy_ctrl.data = self.Joy_active
+-			for i in range(3):
+-				self.pub_JoyState.publish(Joy_ctrl)
+-				#self.pub_goal.publish(GoalID())
+-				self.pub_cmdVel.publish(Twist())
+-			self.cancel_time = now_time
++		return value		
+ 			
+ def main():
+ 	rclpy.init()
+ 	joy_ctrl = JoyTeleop('joy_ctrl')
+ 	rclpy.spin(joy_ctrl)	
+-main()		
++	
++main()		
+\ No newline at end of file
+diff --git a/src/ugv_main/ugv_vision/config/params.yaml b/src/ugv_main/ugv_vision/config/params.yaml
+index 0c5c992..6d16f0d 100644
+--- a/src/ugv_main/ugv_vision/config/params.yaml
++++ b/src/ugv_main/ugv_vision/config/params.yaml
+@@ -1,6 +1,6 @@
+ /**:
+     ros__parameters:
+-      video_device: "/dev/video0"
++      video_device: "/dev/ugv_ptcam"
+       framerate: 30.0
+       io_method: "mmap"
+       frame_id: "pt_camera_link"
+diff --git a/src/ugv_main/ugv_vision/launch/oak_d_lite.launch.py b/src/ugv_main/ugv_vision/launch/oak_d_lite.launch.py
+index 00055a4..500239b 100644
+--- a/src/ugv_main/ugv_vision/launch/oak_d_lite.launch.py
++++ b/src/ugv_main/ugv_vision/launch/oak_d_lite.launch.py
+@@ -10,7 +10,7 @@ from launch.actions import (
+     OpaqueFunction,
+ )
+ # Import the necessary modules from the launch.conditions package
+-from launch.conditions import IfCondition
++from launch.conditions import IfCondition,UnlessCondition
+ # Import the necessary modules from the launch.launch_description_sources package
+ from launch.launch_description_sources import PythonLaunchDescriptionSource
+ # Import the necessary modules from the launch.substitutions package
+@@ -46,7 +46,7 @@ def launch_setup(context, *args, **kwargs):
+         ),
+         # Load the rectify_color_node composable node if the rectify_rgb launch configuration is set to True
+         LoadComposableNodes(
+-            condition=IfCondition(LaunchConfiguration("rectify_rgb")),
++            condition=UnlessCondition(LaunchConfiguration("rectify_rgb")),
+             target_container=name + "_container",
+             composable_node_descriptions=[
+                 ComposableNode(
+@@ -79,7 +79,7 @@ def generate_launch_description():
+             "params_file",
+             default_value=os.path.join(get_package_share_directory("ugv_vision"), "config", "oak_d_lite.yaml"),
+         ),
+-        DeclareLaunchArgument("rectify_rgb", default_value="True"),
++        DeclareLaunchArgument("rectify_rgb", default_value="False"),
+     ]
+ 
+     # Return the launch description
+diff --git a/src/ugv_main/ugv_vision/launch/ugv_bringup.py b/src/ugv_main/ugv_vision/launch/ugv_bringup.py
+deleted file mode 100644
+index 1594ffb..0000000
+--- a/src/ugv_main/ugv_vision/launch/ugv_bringup.py
++++ /dev/null
+@@ -1,170 +0,0 @@
+-import serial
+-import json
+-import queue
+-import threading
+-import rclpy
+-from rclpy.node import Node
+-import logging
+-import time
+-from std_msgs.msg import Header, Float32MultiArray, Float32
+-from geometry_msgs.msg import Twist
+-from sensor_msgs.msg import Imu, MagneticField
+-import math
+-
+-# Helper class for reading lines from a serial port
+-class ReadLine:
+-    def __init__(self, s):
+-        self.buf = bytearray()  # Buffer to store incoming data
+-        self.s = s  # Serial object
+-
+-    # Read a line of data from the serial input
+-    def readline(self):
+-        i = self.buf.find(b"\n")
+-        if i >= 0:
+-            r = self.buf[:i+1]
+-            self.buf = self.buf[i+1:]
+-            return r
+-        while True:
+-            i = max(1, min(512, self.s.in_waiting))  # Read from serial buffer
+-            data = self.s.read(i)
+-            i = data.find(b"\n")
+-            if i >= 0:
+-                r = self.buf + data[:i+1]
+-                self.buf[0:] = data[i+1:]
+-                return r
+-            else:
+-                self.buf.extend(data)
+-
+-    # Clear the buffer
+-    def clear_buffer(self):
+-        self.s.reset_input_buffer()
+-
+-# Base controller class for managing UART communication and processing commands
+-class BaseController:
+-    def __init__(self, uart_dev_set, baud_set):
+-        self.logger = logging.getLogger('BaseController')  # Logger setup
+-        self.ser = serial.Serial(uart_dev_set, baud_set, timeout=1)  # Open serial connection
+-        self.rl = ReadLine(self.ser)  # Initialize ReadLine helper
+-        self.command_queue = queue.Queue()  # Command queue for sending data
+-        self.command_thread = threading.Thread(target=self.process_commands, daemon=True)  # Start a separate thread for processing commands
+-        self.command_thread.start()
+-        self.data_buffer = None  # Buffer for holding received data
+-        # Base data structure to hold sensor values
+-        self.base_data = {"T": 1001, "L": 0, "R": 0, "ax": 0, "ay": 0, "az": 0, "gx": 0, "gy": 0, "gz": 0, "mx": 0, "my": 0, "mz": 0, "odl": 0, "odr": 0, "v": 0}
+-    
+-    # Function to read and return feedback data from the serial input
+-    def feedback_data(self):
+-        try:
+-            line = self.rl.readline().decode('utf-8')  # Read line from UART
+-            self.data_buffer = json.loads(line)  # Parse JSON data
+-            self.base_data = self.data_buffer  # Store received data
+-            return self.base_data  # Return base data
+-        except json.JSONDecodeError as e:
+-            self.logger.error(f"JSON decode error: {e} with line: {line}")  # Log error
+-            self.rl.clear_buffer()  # Clear buffer on error
+-        except Exception as e:
+-            self.logger.error(f"[base_ctrl.feedback_data] unexpected error: {e}")
+-            self.rl.clear_buffer()
+-
+-    # Receive and decode data from the serial connection
+-    def on_data_received(self):
+-        self.ser.reset_input_buffer()
+-        data_read = json.loads(self.rl.readline().decode('utf-8'))  # Read and parse JSON data
+-        return data_read
+-
+-    # Add a command to the queue to be sent via UART
+-    def send_command(self, data):
+-        self.command_queue.put(data)
+-
+-    # Thread function to process and send commands from the queue
+-    def process_commands(self):
+-        while True:
+-            data = self.command_queue.get()  # Get command from the queue
+-            self.ser.write((json.dumps(data) + '\n').encode("utf-8"))  # Send command as JSON over UART
+-
+-    # Send control data as JSON via UART
+-    def base_json_ctrl(self, input_json):
+-        self.send_command(input_json)
+-
+-# ROS node class for bringing up the UGV system and publishing sensor data
+-class ugv_bringup(Node):
+-    def __init__(self):
+-        super().__init__('ugv_bringup')
+-        # Publishers for IMU data, magnetic field data, odometry, and voltage
+-        self.imu_data_raw_publisher_ = self.create_publisher(Imu, "imu/data_raw", 100)
+-        self.imu_mag_publisher_ = self.create_publisher(MagneticField, "imu/mag", 100)
+-        self.odom_publisher_ = self.create_publisher(Float32MultiArray, "odom/odom_raw", 100)
+-        self.voltage_publisher_ = self.create_publisher(Float32, "voltage", 50)
+-        # Initialize the base controller with the UART port and baud rate
+-        self.base_controller = BaseController('/dev/ttyAMA0', 115200)
+-        # Timer to periodically execute the feedback loop
+-        self.feedback_timer = self.create_timer(0.001, self.feedback_loop)
+-
+-    # Main loop for reading sensor feedback and publishing it to ROS topics
+-    def feedback_loop(self):
+-        self.base_controller.feedback_data()
+-        if self.base_controller.base_data["T"] == 1001:  # Check if the feedback type is correct
+-            print(self.base_controller.base_data)
+-            self.publish_imu_data_raw()  # Publish IMU raw data
+-            self.publish_imu_mag()  # Publish magnetic field data
+-            self.publish_odom_raw()  # Publish odometry data
+-            self.publish_voltage()  # Publish voltage data
+-
+-    # Publish IMU data to the ROS topic "imu/data_raw"
+-    def publish_imu_data_raw(self):
+-        msg = Imu()
+-        msg.header = Header()
+-        msg.header.stamp = self.get_clock().now().to_msg()  # Get the current timestamp
+-        msg.header.frame_id = "base_imu_link"
+-        imu_raw_data = self.base_controller.base_data
+-
+-        # Populate the linear acceleration and angular velocity fields
+-        msg.linear_acceleration.x = 9.8 * float(imu_raw_data["ax"]) / 8192
+-        msg.linear_acceleration.y = 9.8 * float(imu_raw_data["ay"]) / 8192
+-        msg.linear_acceleration.z = 9.8 * float(imu_raw_data["az"]) / 8192
+-        
+-        msg.angular_velocity.x = 3.1415926 * float(imu_raw_data["gx"]) / (16.4 * 180)
+-        msg.angular_velocity.y = 3.1415926 * float(imu_raw_data["gy"]) / (16.4 * 180)
+-        msg.angular_velocity.z = 3.1415926 * float(imu_raw_data["gz"]) / (16.4 * 180)
+-              
+-        self.imu_data_raw_publisher_.publish(msg)  # Publish the IMU data
+-        
+-    # Publish magnetic field data to the ROS topic "imu/mag"
+-    def publish_imu_mag(self):
+-        msg = MagneticField()
+-        msg.header = Header()
+-        msg.header.stamp = self.get_clock().now().to_msg()  # Get the current timestamp
+-        msg.header.frame_id = "base_imu_link"
+-        imu_raw_data = self.base_controller.base_data
+-
+-        # Populate the magnetic field data
+-        msg.magnetic_field.x = float(imu_raw_data["mx"]) * 0.15
+-        msg.magnetic_field.y = float(imu_raw_data["my"]) * 0.15
+-        msg.magnetic_field.z = float(imu_raw_data["mz"]) * 0.15
+-              
+-        self.imu_mag_publisher_.publish(msg)  # Publish the magnetic field data
+-
+-    # Publish odometry data to the ROS topic "odom/odom_raw"
+-    def publish_odom_raw(self):
+-        odom_raw_data = self.base_controller.base_data
+-        array = [odom_raw_data["odl"], odom_raw_data["odr"]]
+-        msg = Float32MultiArray(data=array)
+-        self.odom_publisher_.publish(msg)  # Publish the odometry data
+-
+-    # Publish voltage data to the ROS topic "voltage"
+-    def publish_voltage(self):
+-        voltage_data = self.base_controller.base_data
+-        msg = Float32()
+-        msg.data = float(voltage_data["v"])
+-        self.voltage_publisher_.publish(msg)  # Publish the voltage data
+-                        
+-# Main function to initialize the ROS node and start spinning
+-def main(args=None):
+-    rclpy.init(args=args)  # Initialize ROS
+-    node = ugv_bringup()  # Create the UGV bringup node
+-    rclpy.spin(node)  # Keep the node running
+-    #node.destroy_node()  # (optional) Shutdown the node
+-    rclpy.shutdown()  # Shutdown ROS
+-
+-if __name__ == '__main__':
+-    main()
+\ No newline at end of file
