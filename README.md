@@ -76,6 +76,9 @@ Los comandos del PC se corren desde la carpeta del repo.
 1. PC: `pc/pc.sh orden robot/orden_demo.json` y, en otra terminal, `pc/pc.sh recibir robot/orden_demo.json`.
 2. Contenedor, con `iniciar_robot.sh` corriendo: `cd /home/ws/UGV_AlphaBuilders_ws/robot`, `python3 mision.py orden.json`.
 
+### Ver los resultados de una misión
+En el PC: `pc/ver_mision.py DEMO-01` crea `informe.html` en la carpeta de la misión y lo abre. Necesita `numpy` y `Pillow`.
+
 ## Cambios sobre el software de fábrica
 Después de cambiar algo en `ugv_ws`, `ugv_jetson` o el sistema del robot:
 1. `herramientas/verificar.sh` muestra qué es distinto.
