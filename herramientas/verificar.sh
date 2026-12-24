@@ -9,18 +9,16 @@ CAMBIOS=0
 diff -u "$REPO/base.txt" "$TMP/base.txt" || CAMBIOS=1
 for d in parches sistema; do diff -ru "$REPO/$d" "$TMP/$d" || CAMBIOS=1; done
 
-# scripts propios: cada archivo del robot debe existir igual en el repo
-LISTA=$(ssh jetson@"$ROBOT_IP" 'sha256sum obra/*.py obra/*.sh modo_robot.sh *.py') || exit 2
-while read -r huella archivo; do
-  nombre=${archivo##*/}
-  case "$archivo" in
-    obra/*) local_=$REPO/propios/$archivo ;;
-    modo_robot.sh) local_=$REPO/propios/jetson/$nombre ;;
-    *) local_=$REPO/propios/jetson/pruebas/$nombre ;;
-  esac
-  if [ ! -f "$local_" ]; then echo "SIN REGISTRAR: $archivo"; CAMBIOS=1
-  elif [ "$(sha256sum < "$local_" | cut -d' ' -f1)" != "$huella" ]; then echo "DISTINTO: $archivo"; CAMBIOS=1
-  fi
-done <<< "$LISTA"
-[ $CAMBIOS = 0 ] && echo "Todo lo del robot está en el repo."
+# el clon del robot: sin cambios locales y en el mismo commit que GitHub
+CLON=$(ssh jetson@"$ROBOT_IP" 'git -C UGV_AlphaBuilders_ws status --porcelain; git -C UGV_AlphaBuilders_ws rev-parse HEAD') || exit 2
+SUCIO=$(sed '$d' <<< "$CLON")
+[ -n "$SUCIO" ] && { echo "SIN SUBIR en el clon del robot:"; echo "$SUCIO"; CAMBIOS=1; }
+MAIN=$(git -C "$REPO" ls-remote origin refs/heads/main | cut -f1)
+[ "$(tail -1 <<< "$CLON")" = "$MAIN" ] || { echo "El clon del robot no está al día: falta git pull."; CAMBIOS=1; }
+
+# scripts sueltos en la carpeta personal del robot
+SUELTOS=$(ssh jetson@"$ROBOT_IP" 'find . -maxdepth 1 -type f \( -name "*.py" -o -name "*.sh" \)') || exit 2
+[ -n "$SUELTOS" ] && { echo "SIN REGISTRAR, fuera del repo:"; echo "$SUELTOS"; CAMBIOS=1; }
+
+[ $CAMBIOS = 0 ] && echo "Todo lo revisado del robot está en el repo."
 exit $CAMBIOS

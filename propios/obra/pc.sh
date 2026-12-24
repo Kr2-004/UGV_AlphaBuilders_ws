@@ -1,6 +1,6 @@
 #!/bin/bash
 # Comandos del PC para la obra. Uso: pc.sh <acción>   (IP del robot en ROBOT_IP)
-#   enviar    copia los scripts al robot        hora      pone en hora el robot
+#   actualizar  git pull en el robot                hora      pone en hora el robot
 #   ver P01   baja las fotos del punto y las abre
 #   mapa      SLAM + RViz                       guardar_mapa
 #   teleop    mover el robot con el teclado     traer     baja los datos del robot
@@ -18,13 +18,16 @@ source /opt/ros/humble/setup.bash
 export FASTRTPS_DEFAULT_PROFILES_FILE=/tmp/fastdds_obra_$ROBOT_IP.xml
 sed "s/192\.168\.113\.57/$ROBOT_IP/" "$DIR/../pc/fastdds_robot.xml" > "$FASTRTPS_DEFAULT_PROFILES_FILE"
 
+REPO=UGV_AlphaBuilders_ws          # clon en la carpeta personal del robot
+OBRA=$REPO/propios/obra
+
 case "$1" in
-  enviar) ssh jetson@"$ROBOT_IP" mkdir -p obra && scp "$DIR"/{iniciar_robot.sh,vigilante.py,captura.py,mision.py} jetson@"$ROBOT_IP":obra/ ;;
+  actualizar) ssh jetson@"$ROBOT_IP" git -C $REPO pull --ff-only ;;
   hora)  # sin internet el robot arranca en 1970: se le pone la hora del PC (pide la clave)
     ssh -t jetson@"$ROBOT_IP" "sudo date -s @$(date +%s) >/dev/null && date" ;;
   ver)
     [ -n "$2" ] || { echo "Uso: pc.sh ver P01"; exit 1; }
-    mkdir -p "$DATOS/datos" && rsync -a jetson@"$ROBOT_IP":obra/datos/ "$DATOS/datos/" || exit 1
+    mkdir -p "$DATOS/datos" && rsync -a jetson@"$ROBOT_IP":"$OBRA"/datos/ "$DATOS/datos/" || exit 1
     CARPETA=$(ls -dt "$DATOS"/datos/*/"$2" 2>/dev/null | head -1)
     [ -n "$CARPETA" ] || { echo "No hay capturas de $2"; exit 1; }
     ls "$CARPETA"; xdg-open "$CARPETA" ;;
@@ -43,7 +46,7 @@ case "$1" in
     exec ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.15 -p turn:=1.5 ;;
   orden)
     [ -f "$2" ] || { echo "Uso: pc.sh orden orden.json"; exit 1; }
-    scp "$2" jetson@"$ROBOT_IP":obra/orden.json ;;
+    scp "$2" jetson@"$ROBOT_IP":"$OBRA"/orden.json ;;
   recibir)  # se puede correr durante la misión; si se cae el WiFi reintenta
     [ -f "$2" ] || { echo "Uso: pc.sh recibir orden.json"; exit 1; }
     MISION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["mission_id"])' "$2") || exit 1
@@ -53,13 +56,13 @@ case "$1" in
     declare -A HECHO
     while true; do
       # primero el estado y la lista de puntos terminados, después sus archivos
-      LISTA=$(ssh -o ConnectTimeout=5 jetson@"$ROBOT_IP" "cd obra/datos/$MISION 2>/dev/null && ls */manifiesto.sha256 2>/dev/null; true")         || { echo "Sin conexión; reintento en 5 s"; sleep 5; continue; }
+      LISTA=$(ssh -o ConnectTimeout=5 jetson@"$ROBOT_IP" "cd $OBRA/datos/$MISION 2>/dev/null && ls */manifiesto.sha256 2>/dev/null; true")         || { echo "Sin conexión; reintento en 5 s"; sleep 5; continue; }
       for M in $LISTA; do
         P=${M%/*}
-        HUELLA=$(ssh -o ConnectTimeout=5 jetson@"$ROBOT_IP" "sha256sum obra/datos/$MISION/$M") || continue
+        HUELLA=$(ssh -o ConnectTimeout=5 jetson@"$ROBOT_IP" "sha256sum $OBRA/datos/$MISION/$M") || continue
         [ "${HECHO[$P]}" = "${HUELLA%% *}" ] && continue
         T0=$(date +%s.%N)
-        rsync -a --partial --timeout=20 jetson@"$ROBOT_IP":obra/datos/"$MISION/$P" "$DESTINO/" || continue
+        rsync -a --partial --timeout=20 jetson@"$ROBOT_IP":"$OBRA"/datos/"$MISION/$P" "$DESTINO/" || continue
         SEG=$(echo "$(date +%s.%N) - $T0" | bc)
         if (cd "$DESTINO/$P" && sha256sum --quiet -c manifiesto.sha256); then
           HECHO[$P]=${HUELLA%% *}
@@ -67,7 +70,7 @@ case "$1" in
           echo "$P recibido e íntegro en $SEG s"
         fi
       done
-      rsync -a --timeout=20 jetson@"$ROBOT_IP":obra/datos/"$MISION"/mision.json "$DESTINO/" 2>/dev/null
+      rsync -a --timeout=20 jetson@"$ROBOT_IP":"$OBRA"/datos/"$MISION"/mision.json "$DESTINO/" 2>/dev/null
       if [ -f "$DESTINO/mision.json" ] && ! grep -q '"estado": "en curso"' "$DESTINO/mision.json"; then
         # termina cuando cada punto registrado en la misión ya está verificado
         FALTAN=0
@@ -79,6 +82,6 @@ case "$1" in
       sleep 3
     done
     grep '"estado"' "$DESTINO/mision.json"; echo "Misión en $DESTINO" ;;
-  traer) mkdir -p "$DATOS" && scp -r jetson@"$ROBOT_IP":obra/datos jetson@"$ROBOT_IP":obra/logs "$DATOS"/ ;;
+  traer) mkdir -p "$DATOS" && scp -r jetson@"$ROBOT_IP":"$OBRA"/datos jetson@"$ROBOT_IP":"$OBRA"/logs "$DATOS"/ ;;
   *) sed -n '2,7p' "$0"; exit 1 ;;
 esac

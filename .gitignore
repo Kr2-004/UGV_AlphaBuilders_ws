@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+propios/obra/datos/
+propios/obra/logs/
+propios/obra/prueba_usb/
+propios/obra/orden.json

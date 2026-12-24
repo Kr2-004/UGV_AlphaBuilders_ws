@@ -14,8 +14,15 @@ El detalle de cada cambio está en `CAMBIOS.md`.
 
 ## Después de cambiar algo en el robot
 1. `herramientas/verificar.sh` muestra qué es distinto.
-2. `herramientas/recoger.sh` actualiza parches, base y sistema. Los scripts de `propios/` se copian a mano.
+2. `herramientas/recoger.sh` actualiza parches, base y sistema. Los scripts propios se editan en el PC y llegan al robot con `git pull`.
 3. Anotar la fila en `CAMBIOS.md`, hacer commit en una rama y abrir un Pull Request.
+
+## Scripts en el robot
+El repo está clonado en `~/UGV_AlphaBuilders_ws`, sin credenciales (solo permite leer). Los scripts se usan desde ahí.
+
+    git -C ~/UGV_AlphaBuilders_ws pull
+
+El `pull` no aplica los parches ni los archivos de `sistema/`.
 
 ## Restaurar (sin probar)
 En cada repo de terceros, en el commit de `base.txt` y sin cambios locales:
