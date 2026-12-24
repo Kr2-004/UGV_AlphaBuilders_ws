@@ -1,6 +1,6 @@
 #!/bin/bash
 # Enciende todo para la inspección y reinicia lo que se caiga. Correr DENTRO del contenedor. Ctrl+C apaga todo.
-# Antes, en la Jetson: ~/modo_robot.sh ros
+# Antes, en la Jetson: ~/UGV_AlphaBuilders_ws/propios/jetson/modo_robot.sh ros
 DIR="$(cd "$(dirname "$0")" && pwd)"
 LOG="$DIR/logs/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$LOG"
