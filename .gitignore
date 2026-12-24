@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+robot/datos/
+robot/logs/
+robot/orden.json

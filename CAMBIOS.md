@@ -26,9 +26,9 @@ Las fechas de los archivos salen del reloj del robot.
 | 2026-12-21 | `modo_robot.sh` | Alternar el puerto serie entre app web y ROS 2 | Sí |
 | 2026-12-21 | `99-ugv-camara.rules` | Nombre fijo `/dev/ugv_ptcam` | Sí |
 | 2026-12-21 | Jupyter | Se le puso contraseña (fuera del repo) | Sí |
-| 2026-12-21 a 22 | `propios/jetson/pruebas/` | Pruebas de paradas, sensores y movimiento | Sí |
-| 2026-12-23 | `propios/obra/` | Captura en obra y reinicio de sensores | Sí |
+| 2026-12-21 a 22 | `pruebas/` | Pruebas de paradas, sensores y movimiento | Sí |
+| 2026-12-23 | `robot/` y `pc/` | Captura en obra y reinicio de sensores | Sí |
 | 2026-12-23 | `motores.py`, `servos.py`, `vigilar.py` | Diagnóstico de la caída de sensores | Usados el 23 |
-| 2026-12-24 | `propios/obra/mision.py` | Misión por puntos | No, pendiente |
+| 2026-12-24 | `robot/mision.py` | Misión por puntos | No, pendiente |
 
 El crontab y el servicio de Jupyter se guardan como referencia.
