@@ -18,7 +18,9 @@ El detalle de cada cambio está en `CAMBIOS.md`.
 3. Anotar la fila en `CAMBIOS.md`, hacer commit en una rama y abrir un Pull Request.
 
 ## Scripts en el robot
-El repo está clonado en `~/UGV_AlphaBuilders_ws`, sin credenciales (solo permite leer). Los scripts se usan desde ahí.
+El repo está clonado en `~/UGV_AlphaBuilders_ws`, sin credenciales (solo permite leer). Los scripts se usan desde ahí, salvo `modo_robot.sh`, que tiene un enlace en la carpeta personal:
+
+    ln -s UGV_AlphaBuilders_ws/propios/jetson/modo_robot.sh ~/modo_robot.sh
 
     git -C ~/UGV_AlphaBuilders_ws pull
 

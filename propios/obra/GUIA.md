@@ -11,7 +11,7 @@ Los comandos del PC se corren desde la carpeta del repo. En el robot, el repo es
 | Terminal | Dónde | Comandos |
 |---|---|---|
 | 0 | PC | `propios/obra/pc.sh hora`. **Cada vez que se enciende el robot**, antes del paso 1 |
-| 1 | Robot | `ssh jetson@192.168.50.5`, `UGV_AlphaBuilders_ws/propios/jetson/modo_robot.sh ros`, `docker exec -it ugv_jetson_ros_humble bash`, `bash /home/ws/UGV_AlphaBuilders_ws/propios/obra/iniciar_robot.sh` |
+| 1 | Robot | `ssh jetson@192.168.50.5`, `./modo_robot.sh ros`, `docker exec -it ugv_jetson_ros_humble bash`, `bash /home/ws/UGV_AlphaBuilders_ws/propios/obra/iniciar_robot.sh` |
 | 2 | PC | `propios/obra/pc.sh mapa` |
 | 3 | Robot | `ssh`, `docker exec -it ugv_jetson_ros_humble bash`, `ros2 run ugv_tools keyboard_ctrl` (i adelante, coma atrás, j/l girar, espacio parar) |
 | 4 | Robot | `ssh`, `docker exec -it ugv_jetson_ros_humble bash`, `cd /home/ws/UGV_AlphaBuilders_ws/propios/obra`, `python3 captura.py P01 --planta "<planta>"` |
