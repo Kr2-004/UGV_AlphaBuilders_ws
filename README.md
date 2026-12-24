@@ -72,7 +72,7 @@ Los comandos del PC se corren desde la carpeta del repo.
 - Si aparece `NO SE RECUPERA`: `Ctrl+C`, apagar y encender el robot, `pc.sh hora` y volver a `iniciar_robot.sh`.
 - Cada caída queda en `logs/<fecha>/fallos.log` (equipos USB visibles, voltaje y mensajes del sistema) y en `kernel.log`.
 
-### Misión por puntos (sin probar en el robot)
+### Misión por puntos (probada con DEMO-01 y DEMO-02)
 1. PC: `pc/pc.sh orden robot/orden_demo.json` y, en otra terminal, `pc/pc.sh recibir robot/orden_demo.json`.
 2. Contenedor, con `iniciar_robot.sh` corriendo: `cd /home/ws/UGV_AlphaBuilders_ws/robot`, `python3 mision.py orden.json`.
 
