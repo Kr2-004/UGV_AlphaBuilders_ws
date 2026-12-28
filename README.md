@@ -55,6 +55,7 @@ Los comandos del PC se corren desde la carpeta del repo.
 
 ### Seguridad y fallos
 - Interruptor del robot a mano. Sin órdenes, frena solo (1 s; si cae el WiFi puede tardar más). El LiDAR no ve obstáculos bajos (~6 cm) y el teleop no evade nada: mirar el piso, no solo la pantalla. Cuidado con bordes, huecos y escaleras.
+- El robot arranca **bloqueado**: antes del teleop, `pc/pc.sh rearmar`. Se vuelve a bloquear si pierde el LiDAR (hay que rearmar) o con la batería bajo 9 V (cambiar baterías y reiniciar). Estado en `/ugv/seguridad`.
 - Si cae el WiFi, `captura.py` se corta con el SSH; lo ya capturado queda guardado. Volver a correr el mismo punto agrega, no borra.
 - Si no hay mapa o RViz da errores de TF: apagar con `Ctrl+C`, correr `pc.sh hora` y volver a encender.
 - Si el WiFi se pone lento: cerrar RViz (guardar antes el mapa).

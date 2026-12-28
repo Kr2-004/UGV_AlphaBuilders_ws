@@ -3,6 +3,7 @@
 #   actualizar  git pull en el robot                hora      pone en hora el robot
 #   ver P01   baja las fotos del punto y las abre
 #   mapa      SLAM + RViz                       guardar_mapa
+#   rearmar   permitir movimiento (antes del teleop)
 #   teleop    mover el robot con el teclado     traer     baja los datos del robot
 #   orden X.json  envía una orden de misión     recibir X.json  copia y verifica la misión
 # sin ROBOT_IP: si el PC está en el hotspot AccessPopup usa 192.168.50.5; si no, la IP en GERENCIA
@@ -43,6 +44,8 @@ case "$1" in
     # con nombre de misión queda junto a sus fotos y sale en el informe
     if [ -n "$2" ]; then SALIDA="$DATOS/datos/$2/mapa"; else SALIDA="$DATOS/mapa_$(date +%H%M%S)"; fi
     mkdir -p "$(dirname "$SALIDA")" && ros2 run nav2_map_server map_saver_cli -f "$SALIDA" ;;
+  rearmar)  # el robot arranca bloqueado y se bloquea si pierde el LiDAR
+    ros2 service call /ugv/rearmar std_srvs/srv/Trigger ;;
   teleop)
     echo "i adelante, coma atrás, j/l girar, k PARAR. Mantener la tecla. Ctrl+C sale."
     exec ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.15 -p turn:=1.5 ;;
@@ -85,5 +88,5 @@ case "$1" in
     done
     grep '"estado"' "$DESTINO/mision.json"; echo "Misión en $DESTINO" ;;
   traer) mkdir -p "$DATOS" && scp -r jetson@"$ROBOT_IP":"$OBRA"/datos jetson@"$ROBOT_IP":"$OBRA"/logs "$DATOS"/ ;;
-  *) sed -n '2,7p' "$0"; exit 1 ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

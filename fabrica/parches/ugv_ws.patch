@@ -84,11 +84,18 @@ index fc09523..0306467 100644
          self.feedback_timer = self.create_timer(0.001, self.feedback_loop)
  
 diff --git a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py
-index 6c3508f..8723dca 100644
+index 6c3508f..9382142 100644
 --- a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py
 +++ b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py
-@@ -8,9 +8,21 @@ from sensor_msgs.msg import JointState
- from std_msgs.msg import Float32, Float32MultiArray
+@@ -5,12 +5,28 @@ from geometry_msgs.msg import Twist
+ import serial  
+ import json  
+ from sensor_msgs.msg import JointState
+-from std_msgs.msg import Float32, Float32MultiArray
++from std_msgs.msg import Float32, Float32MultiArray, String
++from sensor_msgs.msg import LaserScan
++from std_srvs.srv import Trigger
++from rclpy.qos import qos_profile_sensor_data
  import subprocess
  import time
 +import os
@@ -103,6 +110,7 @@ index 6c3508f..8723dca 100644
 +    serial_port = '/dev/ttyAMA0'
 +
 +HEARTBEAT_MS = 1000
++AVISO_BATERIA = '/home/ws/ugv_ws/src/ugv_main/ugv_bringup/ugv_bringup/low_battery.wav'
  
  # Initialize serial communication with the UGV
 -ser = serial.Serial('/dev/ttyAMA0', 115200, timeout=1)
@@ -110,10 +118,25 @@ index 6c3508f..8723dca 100644
  
  class UgvDriver(Node):
      def __init__(self, name):
-@@ -28,6 +40,14 @@ class UgvDriver(Node):
+@@ -28,8 +44,78 @@ class UgvDriver(Node):
          # Subscribe to voltage data (voltage topic)
          self.voltage_sub = self.create_subscription(Float32, 'voltage', self.voltage_callback, 10)
  
++        # Bloqueo de seguridad: se arranca bloqueado y solo /ugv/rearmar permite moverse.
++        # Ningun fallo se desbloquea solo al recuperarse el sensor.
++        self.declare_parameter('bateria_minima', 9.0)      # V
++        self.declare_parameter('bateria_segundos', 1.0)    # tiempo seguido bajo el minimo
++        self.declare_parameter('lidar_espera', 0.6)        # s sin /scan; llega a unos 10 Hz
++        self.bloqueo = 'recien arrancado'
++        self.ultimo_scan = None
++        self.bajo_desde = None
++        self.bateria_baja = False
++        self.aviso_en = 0.0
++        self.estado_pub = self.create_publisher(String, 'ugv/seguridad', 10)
++        self.scan_sub = self.create_subscription(LaserScan, 'scan', self.scan_callback, qos_profile_sensor_data)
++        self.create_service(Trigger, 'ugv/rearmar', self.rearmar_callback)
++        self.create_timer(0.1, self.vigilar)
++
 +        # Temporizador de parada del ESP32: frena si pasan HEARTBEAT_MS sin ordenes.
 +        # Se pierde si el ESP32 se reinicia, por eso se reenvia cada 5 s.
 +        self.send_heartbeat_delay()
@@ -122,10 +145,59 @@ index 6c3508f..8723dca 100644
 +    def send_heartbeat_delay(self):
 +        ser.write((json.dumps({'T': 136, 'cmd': HEARTBEAT_MS}) + "\n").encode())
 +
++    def enviar_parada(self):
++        ser.write((json.dumps({'T': 1, 'L': 0.0, 'R': 0.0}) + "\n").encode())
++
++    def bloquear(self, motivo):
++        if self.bloqueo != motivo:
++            self.get_logger().error(f'MOVIMIENTO BLOQUEADO: {motivo}')
++        self.bloqueo = motivo
++        self.enviar_parada()
++
++    def lidar_perdido(self):
++        espera = self.get_parameter('lidar_espera').value
++        return self.ultimo_scan is None or time.monotonic() - self.ultimo_scan > espera
++
++    def scan_callback(self, msg):
++        self.ultimo_scan = time.monotonic()
++
++    def vigilar(self):
++        if not self.bloqueo:
++            if self.lidar_perdido():
++                self.bloquear('sin datos del LiDAR')
++        else:
++            self.enviar_parada()
++        if self.bateria_baja and time.monotonic() >= self.aviso_en:
++            self.aviso_en = time.monotonic() + 10
++            try:  # sin esperar a que termine: no debe retrasar las ordenes
++                subprocess.Popen(['aplay', '-D', 'plughw:3,0', AVISO_BATERIA])
++            except OSError:
++                pass
++        self.estado_pub.publish(String(data=f'bloqueado: {self.bloqueo}' if self.bloqueo else 'listo'))
++
++    def rearmar_callback(self, peticion, respuesta):
++        if self.bateria_baja:
++            respuesta.success, respuesta.message = False, 'No se rearma: bateria baja'
++        elif self.lidar_perdido():
++            respuesta.success, respuesta.message = False, 'No se rearma: sin datos del LiDAR'
++        else:
++            self.enviar_parada()
++            self.bloqueo = ''
++            respuesta.success, respuesta.message = True, 'Rearmado'
++            self.get_logger().info('Movimiento rearmado')
++        return respuesta
++
      # Callback for processing velocity commands
      def cmd_vel_callback(self, msg):
++        # bloqueado: la orden se descarta (no queda en cola) y se repite la parada
++        if self.bloqueo or self.lidar_perdido():
++            self.bloquear(self.bloqueo or 'sin datos del LiDAR')
++            return
++
          linear_velocity = msg.linear.x
-@@ -41,7 +61,11 @@ class UgvDriver(Node):
+         angular_velocity = msg.angular.z
+ 
+@@ -41,7 +127,11 @@ class UgvDriver(Node):
                  angular_velocity = -0.2
  
          # Send the velocity data to the UGV as a JSON string
@@ -138,6 +210,30 @@ index 6c3508f..8723dca 100644
          ser.write(data.encode())
  
      # Callback for processing joint state updates
+@@ -93,10 +183,19 @@ class UgvDriver(Node):
+     def voltage_callback(self, msg):
+         voltage_value = msg.data
+ 
+-        # If voltage drops below a threshold, play a low battery warning sound
+-        if 0.1 < voltage_value < 9: 
+-            subprocess.run(['aplay', '-D', 'plughw:3,0', '/home/ws/ugv_ws/src/ugv_main/ugv_bringup/ugv_bringup/low_battery.wav'])
+-            time.sleep(5)
++        # Bajo el minimo durante un rato (no una caida puntual por los motores): bloquear.
++        # La bateria baja no se borra sola: hay que cambiar las baterias y reiniciar.
++        if voltage_value <= 0.1:  # sin lectura
++            return
++        if voltage_value >= self.get_parameter('bateria_minima').value:
++            self.bajo_desde = None
++            return
++        if self.bajo_desde is None:
++            self.bajo_desde = time.monotonic()
++        if time.monotonic() - self.bajo_desde >= self.get_parameter('bateria_segundos').value:
++            self.bateria_baja = True
++            self.bloquear(f'bateria baja ({voltage_value:.2f} V)' if not self.bloqueo.startswith('bateria')
++                          else self.bloqueo)
+ 
+ def main(args=None):
+     rclpy.init(args=args)
 diff --git a/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py b/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py
 index 2365822..227df6d 100644
 --- a/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py

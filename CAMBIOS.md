@@ -32,3 +32,10 @@ Las fechas de los archivos salen del reloj del robot.
 | 2026-12-24 | `robot/mision.py` | Misión por puntos | Sí, DEMO-01 y DEMO-02, teleoperado |
 
 El crontab y el servicio de Jupyter se guardan como referencia.
+
+## 2026-12-28 (seguridad probada en el robot con las orugas en el aire)
+- `ugv_driver.py`: arranca bloqueado; bloquea al perder `/scan` 0,6 s; rearme con el servicio `/ugv/rearmar`; batería bajo 9 V durante 1 s bloquea sin frenar el hilo.
+- `pc/pc.sh rearmar`.
+- `pruebas/prueba_usb.sh` y `.py`: prueba continua de sensores.
+- Las pruebas con movimiento (`pruebas/parada_ros.py`, `medir_*.py`) necesitan rearmar antes.
+- `robot/vigilante.py`: guarda cada segundo en `jetson.csv` voltaje de batería, consumo, temperatura, memoria e intercambio de la Jetson (probado 60 s en el robot).
