@@ -39,3 +39,4 @@ El crontab y el servicio de Jupyter se guardan como referencia.
 - `pruebas/prueba_usb.sh` y `.py`: prueba continua de sensores.
 - Las pruebas con movimiento (`pruebas/parada_ros.py`, `medir_*.py`) necesitan rearmar antes.
 - `robot/vigilante.py`: guarda cada segundo en `jetson.csv` voltaje de batería, consumo, temperatura, memoria e intercambio de la Jetson (probado 60 s en el robot).
+- `ugv_bringup.py`: parámetro `factor_odometria` = 0,901 sobre los encoders (medido con el LiDAR en un solo piso; por verificar en obra).

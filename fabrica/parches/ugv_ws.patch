@@ -54,7 +54,7 @@ index b0f1608..9f97c8d 100644
 +# Call the function
 +enter_container
 diff --git a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py
-index fc09523..0306467 100644
+index fc09523..7a2c645 100644
 --- a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py
 +++ b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py
 @@ -10,6 +10,16 @@ from std_msgs.msg import Header, Float32MultiArray, Float32
@@ -74,14 +74,28 @@ index fc09523..0306467 100644
  
  # Helper class for reading lines from a serial port
  class ReadLine:
-@@ -96,7 +106,7 @@ class ugv_bringup(Node):
+@@ -95,8 +105,11 @@ class ugv_bringup(Node):
+         self.imu_mag_publisher_ = self.create_publisher(MagneticField, "imu/mag", 100)
          self.odom_publisher_ = self.create_publisher(Float32MultiArray, "odom/odom_raw", 100)
          self.voltage_publisher_ = self.create_publisher(Float32, "voltage", 50)
++        # Distancia real / distancia de encoders, medida con el LiDAR el 2026-12-28
++        # (8 pasadas, 0.895 a 0.910, un solo piso). 1.0 = sin corregir.
++        self.declare_parameter('factor_odometria', 0.901)
          # Initialize the base controller with the UART port and baud rate
 -        self.base_controller = BaseController('/dev/ttyAMA0', 115200)
 +        self.base_controller = BaseController(serial_port, 115200)
          # Timer to periodically execute the feedback loop
          self.feedback_timer = self.create_timer(0.001, self.feedback_loop)
+ 
+@@ -146,7 +159,8 @@ class ugv_bringup(Node):
+     # Publish odometry data to the ROS topic "odom/odom_raw"
+     def publish_odom_raw(self):
+         odom_raw_data = self.base_controller.base_data
+-        array = [odom_raw_data["odl"]/100, odom_raw_data["odr"]/100]
++        k = self.get_parameter('factor_odometria').value
++        array = [k*odom_raw_data["odl"]/100, k*odom_raw_data["odr"]/100]
+         msg = Float32MultiArray(data=array)
+         self.odom_publisher_.publish(msg)  # Publish the odometry data
  
 diff --git a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_driver.py
 index 6c3508f..9382142 100644
