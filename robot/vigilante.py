@@ -4,6 +4,7 @@
 Uso (lo llama iniciar_robot.sh): python3 vigilante.py <carpeta_de_registros>
 Publica el estado en /estado_sensores (JSON) y guarda en fallos.log, en cada caída,
 qué equipos USB se ven, el voltaje y los últimos mensajes del sistema.
+Cada segundo guarda en jetson.csv el consumo, la temperatura y la memoria de la Jetson.
 """
 import glob
 import json
@@ -42,6 +43,46 @@ def equipos_usb():
             continue
         vistos += [f'{n} en {os.path.basename(d)}' for c, n in USB.items() if codigo.startswith(c)]
     return ', '.join(sorted(vistos)) or 'ninguno'
+
+
+def _leer(ruta):
+    with open(ruta) as f:
+        return f.read().strip()
+
+
+def _carpeta(patron, archivo, inicio):
+    for d in glob.glob(patron):
+        try:
+            if _leer(f'{d}/{archivo}').startswith(inicio):
+                return d
+        except OSError:
+            pass
+    return None
+
+
+INA = _carpeta('/sys/class/hwmon/hwmon*', 'name', 'ina3221')
+TJ = _carpeta('/sys/class/thermal/thermal_zone*', 'type', 'tj')
+
+
+def estado_jetson():
+    """[V, A, W, °C, MB de RAM usados, MB de intercambio usados]; vacío lo que no se pueda leer."""
+    datos = [''] * 6
+    try:
+        v, a = int(_leer(INA + '/in1_input')) / 1000, int(_leer(INA + '/curr1_input')) / 1000
+        datos[:3] = [f'{v:.3f}', f'{a:.3f}', f'{v * a:.2f}']
+    except (OSError, TypeError, ValueError):
+        pass
+    try:
+        datos[3] = f"{int(_leer(TJ + '/temp')) / 1000:.1f}"
+    except (OSError, TypeError, ValueError):
+        pass
+    try:
+        with open('/proc/meminfo') as f:
+            m = {linea.split(':')[0]: int(linea.split()[1]) for linea in f}
+        datos[4:] = [str((m['MemTotal'] - m['MemAvailable']) // 1024), str((m['SwapTotal'] - m['SwapFree']) // 1024)]
+    except (OSError, KeyError, ValueError):
+        pass
+    return datos
 
 
 class Unidad:
@@ -107,6 +148,9 @@ def main():
     nucleo = subprocess.Popen(['dmesg', '--follow'], stdout=open(os.path.join(LOG, 'kernel.log'), 'w'),
                               stderr=subprocess.STDOUT, start_new_session=True)
 
+    jetson = open(os.path.join(LOG, 'jetson.csv'), 'w', buffering=1)  # línea a línea: sobrevive a un apagado
+    jetson.write('hora,v_bateria,v_jetson,a_jetson,w_jetson,tj_c,ram_mb,swap_mb\n')
+
     rclpy.init()
     nodo = rclpy.create_node('vigilante')
     estado_pub = nodo.create_publisher(String, '/estado_sensores', 10)
@@ -134,6 +178,7 @@ def main():
         if time.time() < proximo:
             continue
         proximo = time.time() + 1
+        jetson.write(','.join([f'{datetime.now(BOGOTA):%H:%M:%S}', f'{voltaje[0]:.2f}', *estado_jetson()]) + '\n')
         quitar_jsp()
         for u in (base, lidar, oak, pantilt):
             if u.matar_en:  # se está cerrando
