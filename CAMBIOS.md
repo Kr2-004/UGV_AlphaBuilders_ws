@@ -12,6 +12,7 @@ Las fechas de los archivos salen del reloj del robot.
 | 2024-10-26 | `ugv_vision/launch/oak_d_lite.launch.py` | Arranque de la OAK-D | Ya venía | No revisado |
 | sin fecha | `ugv_vision/launch/ugv_bringup.py` | Borrado | Por confirmar | No |
 | 2025-02-28 | `ugv_tools/joy_ctrl.py` | Control con mando | Ya venía | No |
+| 2026-12-29 | `ldlidar/launch/ld19.launch.py` | Puerto del LiDAR por nombre fijo `/dev/ugv_lidar` (con `fabrica/sistema/99-ugv-lidar.rules`) | Nosotros | Sí: recupera tras unbind/bind del concentrador USB (volvió como ttyACM0; cambio de nombre sin probar) |
 
 ## ugv_jetson
 | Fecha del archivo | Archivo | Cambio | Origen | Probado |

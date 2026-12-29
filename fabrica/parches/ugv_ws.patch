@@ -53,6 +53,19 @@ index b0f1608..9f97c8d 100644
 -main_menu
 +# Call the function
 +enter_container
+diff --git a/src/ugv_else/ldlidar/launch/ld19.launch.py b/src/ugv_else/ldlidar/launch/ld19.launch.py
+index da8c3c5..1ae6826 100644
+--- a/src/ugv_else/ldlidar/launch/ld19.launch.py
++++ b/src/ugv_else/ldlidar/launch/ld19.launch.py
+@@ -32,7 +32,7 @@ def generate_launch_description():
+         {'product_name': 'LDLiDAR_LD19'},
+         {'topic_name': 'scan'},
+         {'frame_id': 'base_lidar_link'},
+-        {'port_name': '/dev/ttyACM0'},
++        {'port_name': '/dev/ugv_lidar'},
+         {'port_baudrate': 230400},
+         {'laser_scan_dir': True},
+         {'enable_angle_crop_func': True},
 diff --git a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py b/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py
 index fc09523..7a2c645 100644
 --- a/src/ugv_main/ugv_bringup/ugv_bringup/ugv_bringup.py

@@ -18,6 +18,7 @@ for r in ugv_ws ugv_jetson; do
   R "git -C $r -c core.fileMode=false diff --binary -- . ':(exclude)*.pyc'" > "$OUT/parches/$r.patch"
 done
 R "cat /etc/udev/rules.d/99-ugv-camara.rules" > "$OUT/sistema/99-ugv-camara.rules"
+R "cat /etc/udev/rules.d/99-ugv-lidar.rules" > "$OUT/sistema/99-ugv-lidar.rules"
 R "cat /etc/systemd/system/ugv_jupyter.service" > "$OUT/sistema/ugv_jupyter.service"
 R "crontab -l | grep -v '^#'" > "$OUT/sistema/crontab.txt"
 echo "Recogido en $OUT"
