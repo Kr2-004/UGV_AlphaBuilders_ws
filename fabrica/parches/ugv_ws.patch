@@ -261,6 +261,21 @@ index 6c3508f..9382142 100644
  
  def main(args=None):
      rclpy.init(args=args)
+diff --git a/src/ugv_main/ugv_description/urdf/ugv_beast.urdf b/src/ugv_main/ugv_description/urdf/ugv_beast.urdf
+index e60bf96..9f4d7a3 100644
+--- a/src/ugv_main/ugv_description/urdf/ugv_beast.urdf
++++ b/src/ugv_main/ugv_description/urdf/ugv_beast.urdf
+@@ -318,8 +318,8 @@
+     name="3d_camera_link_joint"
+     type="fixed">
+     <origin
+-      xyz="0.069874862129561 0 0.0792560807319928"
+-      rpy="0 0 0" />
++      xyz="0.069874862129561 0 0.035"
++      rpy="0 0.035 0" />
+     <parent
+       link="base_link" />
+     <child
 diff --git a/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py b/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py
 index 2365822..227df6d 100644
 --- a/src/ugv_main/ugv_tools/ugv_tools/joy_ctrl.py

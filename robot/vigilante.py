@@ -148,6 +148,11 @@ def main():
     nucleo = subprocess.Popen(['dmesg', '--follow'], stdout=open(os.path.join(LOG, 'kernel.log'), 'w'),
                               stderr=subprocess.STDOUT, start_new_session=True)
 
+    # sin esto la pan-tilt queda desconectada del árbol TF hasta que alguien la mueve
+    pt_tf = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pantilt_tf.py')],
+                             stdout=open(os.path.join(LOG, 'pantilt_tf.log'), 'w'), stderr=subprocess.STDOUT,
+                             start_new_session=True)
+
     jetson = open(os.path.join(LOG, 'jetson.csv'), 'w', buffering=1)  # línea a línea: sobrevive a un apagado
     jetson.write('hora,v_bateria,v_jetson,a_jetson,w_jetson,tj_c,ram_mb,swap_mb\n')
 
@@ -230,7 +235,7 @@ def main():
                 anotar(f'{u.nombre}: NO SE RECUPERA tras 3 intentos. Reinicia el robot si sigue así.')
 
     anotar('Apagando')
-    todos = [u.proc for u in (lidar, pantilt, oak, base) if u.proc] + [bag, nucleo]
+    todos = [u.proc for u in (lidar, pantilt, oak, base) if u.proc] + [bag, nucleo, pt_tf]
     for s, espera in ((signal.SIGINT, 8), (signal.SIGTERM, 3), (signal.SIGKILL, 1)):
         for p in todos:
             try:
