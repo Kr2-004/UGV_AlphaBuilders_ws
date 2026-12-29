@@ -33,6 +33,7 @@ Las fechas de los archivos salen del reloj del robot.
 | 2026-12-23 | `motores.py`, `servos.py`, `vigilar.py` | Diagnóstico de la caída de sensores | Usados el 23 |
 | 2026-12-24 | `robot/mision.py` | Misión por puntos | Sí, DEMO-01 y DEMO-02, teleoperado |
 | 2026-12-29 | `robot/pantilt_tf.py` (lo arranca `vigilante.py`) | Repite cada segundo el último ángulo ordenado: la pan-tilt queda en el árbol TF | Sí: pan +30° y tilt +20° reflejados en TF |
+| 2026-12-29 | `robot/slam/` (`scan_fijo.py`, `slam.yaml`) | Deja cada barrido del LiDAR en 500 puntos para que `slam_toolbox` no los descarte; configuración del mapa | Sí: dos recorridos, error medio 1,9 y 2,9 cm |
 
 El crontab y el servicio de Jupyter se guardan como referencia.
 
