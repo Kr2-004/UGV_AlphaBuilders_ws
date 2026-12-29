@@ -71,7 +71,7 @@ class Preparar(Node):
         if quieto and abs(z) < math.radians(2):
             self.muestras.append(z)
             if len(self.muestras) >= MUESTRAS:
-                nuevo = sorted(self.muestras)[len(self.muestras) // 2]
+                nuevo = sum(self.muestras) / len(self.muestras)  # media: el giroscopio salta de 0,06 en 0,06 °/s y la mediana se queda en un escalón
                 if self.sesgo is None:
                     self.get_logger().info(f'Sesgo del giroscopio: {math.degrees(nuevo):.3f} °/s')
                 self.sesgo = nuevo if self.sesgo is None else 0.8 * self.sesgo + 0.2 * nuevo
