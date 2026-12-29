@@ -13,6 +13,7 @@ Las fechas de los archivos salen del reloj del robot.
 | sin fecha | `ugv_vision/launch/ugv_bringup.py` | Borrado | Por confirmar | No |
 | 2025-02-28 | `ugv_tools/joy_ctrl.py` | Control con mando | Ya venía | No |
 | 2026-12-29 | `ldlidar/launch/ld19.launch.py` | Puerto del LiDAR por nombre fijo `/dev/ugv_lidar` (con `fabrica/sistema/99-ugv-lidar.rules`) | Nosotros | Sí: recupera tras unbind/bind del concentrador USB (volvió como ttyACM0; cambio de nombre sin probar) |
+| 2026-12-29 | `ugv_description/urdf/ugv_beast.urdf` | OAK-D a 11,5 cm del piso (decía 15,9) e inclinada 2° abajo, medido con regla y con el piso | Nosotros | Sí: piso a +0,1 cm a 1 m |
 
 ## ugv_jetson
 | Fecha del archivo | Archivo | Cambio | Origen | Probado |
@@ -31,6 +32,7 @@ Las fechas de los archivos salen del reloj del robot.
 | 2026-12-23 | `robot/` y `pc/` | Captura en obra y reinicio de sensores | Sí |
 | 2026-12-23 | `motores.py`, `servos.py`, `vigilar.py` | Diagnóstico de la caída de sensores | Usados el 23 |
 | 2026-12-24 | `robot/mision.py` | Misión por puntos | Sí, DEMO-01 y DEMO-02, teleoperado |
+| 2026-12-29 | `robot/pantilt_tf.py` (lo arranca `vigilante.py`) | Repite cada segundo el último ángulo ordenado: la pan-tilt queda en el árbol TF | Sí: pan +30° y tilt +20° reflejados en TF |
 
 El crontab y el servicio de Jupyter se guardan como referencia.
 
