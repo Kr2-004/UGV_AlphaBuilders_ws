@@ -5,7 +5,7 @@ from geometry_msgs.msg import PoseStamped
 from nav2_simple_commander.robot_navigator import BasicNavigator,TaskResult
 from tf2_ros import Buffer,TransformListener
 SIM=os.environ.get('DATOS',os.path.expanduser('~/Alpha_Builders_datos'))+'/sim/'
-esc=json.load(open(SIM+'escenario.json')); INI=esc['inicio']; PUNTOS=esc['puntos']
+esc=json.load(open(SIM+os.environ.get('ESCENARIO','escenario.json'))); INI=esc['inicio']; PUNTOS=esc['puntos']
 rclpy.init(); nav=BasicNavigator(); nav.set_parameters([Parameter('use_sim_time',value=True)])
 buf=Buffer(); TransformListener(buf,nav)
 nav._waitForNodeToActivate('bt_navigator')
