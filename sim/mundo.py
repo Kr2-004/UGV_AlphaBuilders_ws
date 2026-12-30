@@ -1,7 +1,7 @@
 """Crea mundo.world (la realidad simulada: estructura, muros construidos y escombro) a partir de datos locales."""
 import json,os,re,math,random
 D=os.environ.get('DATOS',os.path.expanduser('~/Alpha_Builders_datos')); SIM=D+'/sim/'
-esc=json.load(open(SIM+'escenario.json'))
+esc=json.load(open(SIM+os.environ.get('ESCENARIO','escenario.json')))
 els=json.load(open(os.path.join(D,esc['corte']))); est={x['id']:x['estado'] for x in json.load(open(os.path.join(D,esc['muros'])))}
 col=lambda e:e['clase']=='IfcColumn' or bool(re.search('Diafragma|hormigon|Riostra',e['nombre'] or '',re.I)) and 'Resanado' not in (e['nombre'] or '')
 def caja(n,x,y,yaw,lx,ly,lz,color='0.6 0.6 0.6 1'):
