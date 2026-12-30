@@ -17,6 +17,7 @@ import argparse
 import json
 import math
 import os
+import subprocess
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -201,6 +202,16 @@ class Captura:
             json.dump(self.evidencias, f, ensure_ascii=False, indent=2)
 
 
+def guardar_mapa(salida):
+    """Guarda el mapa del SLAM junto a las capturas; cada punto lo actualiza."""
+    try:
+        ok = subprocess.run(['ros2', 'run', 'nav2_map_server', 'map_saver_cli', '-f', salida],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40).returncode == 0
+    except subprocess.TimeoutExpired:
+        ok = False
+    print('Mapa guardado.' if ok else '*** No se pudo guardar el mapa (queda grabado el recorrido) ***')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('punto')
@@ -259,6 +270,7 @@ def main():
             c.guardar()
     c.mover(0, 0)
     print(f'{len(c.evidencias)} evidencias en {c.carpeta}')
+    guardar_mapa(os.path.join(os.path.dirname(c.carpeta), 'mapa'))
 
 
 if __name__ == '__main__':
