@@ -33,15 +33,6 @@ def anotar(texto, detalle=''):
         f.write(linea + '\n' + detalle)
 
 
-def senal_wifi():
-    """dBm de la red inalámbrica; vacío si no está conectada."""
-    try:
-        with open('/proc/net/wireless') as f:
-            return f.readlines()[2].split()[3].rstrip('.')
-    except (OSError, IndexError):
-        return ''
-
-
 def equipos_usb():
     vistos = []
     for d in glob.glob('/sys/bus/usb/devices/*'):
@@ -172,7 +163,7 @@ def main():
                           '--params-file', os.path.join(aqui, 'slam', 'slam.yaml')]))]
 
     jetson = open(os.path.join(LOG, 'jetson.csv'), 'w', buffering=1)  # línea a línea: sobrevive a un apagado
-    jetson.write('hora,v_bateria,v_jetson,a_jetson,w_jetson,tj_c,ram_mb,swap_mb,wifi_dbm\n')
+    jetson.write('hora,v_bateria,v_jetson,a_jetson,w_jetson,tj_c,ram_mb,swap_mb\n')
 
     rclpy.init()
     nodo = rclpy.create_node('vigilante')
@@ -201,7 +192,7 @@ def main():
         if time.time() < proximo:
             continue
         proximo = time.time() + 1
-        jetson.write(','.join([f'{datetime.now(BOGOTA):%H:%M:%S}', f'{voltaje[0]:.2f}', *estado_jetson(), senal_wifi()]) + '\n')
+        jetson.write(','.join([f'{datetime.now(BOGOTA):%H:%M:%S}', f'{voltaje[0]:.2f}', *estado_jetson()]) + '\n')
         quitar_jsp()
         for u in (base, lidar, oak, pantilt):
             if u.matar_en:  # se está cerrando
