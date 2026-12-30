@@ -40,6 +40,12 @@ BARRIDO_PAN, BARRIDO_TILT = (-60, -30, 0, 30, 60), (0, 30)
 FUENTE = {'pantilt': 'pantilt', 'oak_color': 'oak', 'oak_profundidad': 'oak', 'lidar': 'lidar'}
 
 
+def anotar(carpeta, texto):
+    """Una línea en captura.log de la misión: qué se hizo y qué falló."""
+    with open(os.path.join(carpeta, '..', 'captura.log'), 'a') as f:
+        f.write(f'{datetime.now(BOGOTA):%H:%M:%S} {os.path.basename(carpeta)} {texto}\n')
+
+
 class Captura:
     def __init__(self, a):
         self.a = a
@@ -191,6 +197,8 @@ class Captura:
         })
         self.guardar()
         faltan = [k for k, v in archivos.items() if v == NO]
+        anotar(self.carpeta, f'{tipo}: {time.time() - t0:.1f} s, intentos {intento}, '
+               f'faltan: {", ".join(faltan) or "nada"}')
         print(f'Guardado {base} en {time.time() - t0:.1f} s. Posición: {posicion}')
         if faltan:
             self.incompletas.append(f'{tipo}: sin {", ".join(faltan)}')
@@ -210,6 +218,7 @@ def guardar_mapa(salida):
     except subprocess.TimeoutExpired:
         ok = False
     print('Mapa guardado.' if ok else '*** No se pudo guardar el mapa (queda grabado el recorrido) ***')
+    return ok
 
 
 def main():
@@ -270,7 +279,8 @@ def main():
             c.guardar()
     c.mover(0, 0)
     print(f'{len(c.evidencias)} evidencias en {c.carpeta}')
-    guardar_mapa(os.path.join(os.path.dirname(c.carpeta), 'mapa'))
+    ok = guardar_mapa(os.path.join(os.path.dirname(c.carpeta), 'mapa'))
+    anotar(c.carpeta, 'mapa guardado' if ok else 'NO se pudo guardar el mapa')
 
 
 if __name__ == '__main__':

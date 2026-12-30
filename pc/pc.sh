@@ -81,6 +81,6 @@ case "$1" in
       sleep 3
     done
     grep '"estado"' "$DESTINO/mision.json"; echo "Misión en $DESTINO" ;;
-  traer) mkdir -p "$DATOS" && scp -r jetson@"$ROBOT_IP":"$OBRA"/datos jetson@"$ROBOT_IP":"$OBRA"/logs "$DATOS"/ ;;
+  traer) mkdir -p "$DATOS" && scp -r jetson@"$ROBOT_IP":"$OBRA"/datos jetson@"$ROBOT_IP":"$OBRA"/logs "$DATOS"/ && scp jetson@"$ROBOT_IP":wifi.csv "$DATOS"/ ;;
   *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

@@ -12,6 +12,15 @@ estado() {
   ros_activo && echo "Nodos ROS del puerto serie: activos" || echo "Nodos ROS del puerto serie: detenidos"
 }
 
+# señal WiFi cada 2 s en ~/wifi.csv (el contenedor no puede leerla); una línea sin dBm = sin red
+registrar_wifi() {
+  pgrep -f 'registro_wifi' >/dev/null && return
+  setsid nohup bash -c 'while true; do
+    echo "$(TZ=America/Bogota date "+%F %T"),$(iw dev wlan0 link | awk "/signal/{print \$2}")"
+    sleep 2
+  done >> "$HOME/wifi.csv"' registro_wifi >/dev/null 2>&1 < /dev/null &
+}
+
 case "$1" in
   estado) estado ;;
   ros)
@@ -21,6 +30,7 @@ case "$1" in
       app_activa && pkill -9 -f "$APP" && sleep 2
     fi
     app_activa && { echo "No se pudo detener la app web"; exit 1; }
+    registrar_wifi
     estado
     echo "Puerto libre. Entra al contenedor: docker exec -it ugv_jetson_ros_humble bash"
     ;;

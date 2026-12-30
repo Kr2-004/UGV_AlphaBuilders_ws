@@ -95,6 +95,19 @@ Mide 5 o 6 distancias entre paredes o columnas y anótalas con una foto de dónd
 
        pc/ver_capturas.py OBRA-20261230
 
+## Registros (se guardan solos y llegan con `traer`)
+| Archivo | Para qué |
+|---|---|
+| `logs/<fecha>/fallos.log` | Sensores caídos y equipos USB visibles |
+| `logs/<fecha>/bringup.log` | Bloqueos y rearmes del movimiento |
+| `logs/<fecha>/kernel.log` | Fallos de USB del sistema |
+| `logs/<fecha>/jetson.csv` | Batería, consumo, temperatura y memoria |
+| `logs/<fecha>/bag` | LiDAR, odometría, IMU, órdenes de teleop y bloqueo |
+| `datos/<misión>/captura.log` | Cada foto, intentos y lo que faltó |
+| `wifi.csv` | Señal WiFi cada 2 s |
+
+Si algo falla, **anota la hora** y lo que estabas haciendo. No apagues el robot sin hacer `Ctrl+C` en la terminal 2.
+
 ## Si algo falla
 | Síntoma | Qué hacer |
 |---|---|

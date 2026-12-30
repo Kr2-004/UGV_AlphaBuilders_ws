@@ -142,7 +142,7 @@ def main():
     pantilt = Unidad('pantilt', cam, {'/camera_info': CameraInfo}, 15)
     bag = subprocess.Popen(
         ['ros2', 'bag', 'record', '-o', os.path.join(LOG, 'bag'), '/scan', '/tf', '/tf_static', '/odom',
-         '/odom/odom_raw', '/imu/data_raw', '/voltage', '/estado_sensores'],
+         '/odom/odom_raw', '/imu/data_raw', '/voltage', '/estado_sensores', '/cmd_vel', '/ugv/seguridad', '/ugv/joint_states'],
         stdout=open(os.path.join(LOG, 'rosbag.log'), 'w'), stderr=subprocess.STDOUT, start_new_session=True)
     # mensajes del sistema guardados mientras corre: la Jetson no los conserva al apagarse
     nucleo = subprocess.Popen(['dmesg', '--follow'], stdout=open(os.path.join(LOG, 'kernel.log'), 'w'),
