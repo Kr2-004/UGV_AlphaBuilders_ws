@@ -1,26 +1,74 @@
 # Simulación de navegación (Gazebo, RViz, SLAM y Nav2)
 
+El piso se simula solo con los muros ya construidos. El robot arma su propio mapa y va a puntos sacados del plano.
+
+## Cómo ejecutar las pruebas
+
+En una terminal del PC (con pantalla, para ver Gazebo y RViz):
+
+    cd ~/Alpha_Setup/UGV_AlphaBuilders_ws/sim
+
+| Prueba | Comando | Resultados en `~/Alpha_Builders_datos/sim/` |
+|---|---|---|
+| 9 puntos, caso ideal | `./probar.sh` | `mision.out`, `mapa_sim.pgm` |
+| Las 14 paradas de la obra del 30/12, caso ideal | `ESCENARIO=escenario_obra14.json ./probar.sh` | los mismos (se sobrescriben) |
+| Con errores de obra, **alineando** con el plano | `./probar_alineado.sh` | `alineado.out`, `mapa_alineado.pgm` |
+| Con los mismos errores, **sin** alinear | `./probar_alineado.sh sin-alinear` | `sin-alinear.out`, `mapa_sin-alinear.pgm` |
+| Manual, sin misión | `./lanzar.sh` | destinos con **Nav2 Goal** en RViz |
+
+- Corre **una a la vez**. Cada una tarda entre 7 y 15 minutos.
+- El robot empieza a moverse unos 30 segundos después de abrir las ventanas. No uses **Nav2 Goal** durante una misión.
+- Para detener: `Ctrl+C` y espera unos 30 segundos a que se cierre todo.
+- Si dice que ya hay una simulación corriendo: `pgrep -af 'slam_toolbox|gzserver'` y ciérrala antes.
+- El aviso de Gazebo sobre el fin de soporte es normal.
+
+`ESCENARIO` también funciona con `probar_alineado.sh`.
+
+## Qué dio (30/12/2026)
+
+| Prueba | Resultado |
+|---|---|
+| 9 puntos, ideal | 9 de 9, dos veces |
+| 14 paradas, ideal | 14 de 14 |
+| Alineando | 9 de 9 a menos de 0,5 m del punto real (mediana 0,23 m) |
+| Sin alinear | 2 de 9 (mediana 0,79 m) |
+
+## Errores de obra
+
+`lanzar_alineado.sh` coloca el robot corrido de donde cree estar y mide mal su odometría. Se pueden cambiar:
+
+| Variable | Por defecto | Qué es |
+|---|---|---|
+| `ERROR_X` | `0.3` | Metros corridos al arrancar |
+| `ERROR_GIRO_INICIAL` | `10` | Grados girados al arrancar |
+| `ERROR_DIST` | `0.95` | Distancia medida / real |
+| `ERROR_GIRO` | `1.08` | Giro medido / real |
+
+Ejemplo: `ERROR_X=0.6 ERROR_GIRO_INICIAL=15 ./probar_alineado.sh`
+
+## Qué hace cada archivo
+
+| Archivo | Qué hace |
+|---|---|
+| `lanzar.sh`, `lanzar_alineado.sh` | Abren Gazebo, el robot, SLAM, Nav2 y RViz |
+| `probar.sh`, `probar_alineado.sh` | Lanzan, recorren los puntos y guardan el mapa |
+| `mision.py`, `mision_alineada.py` | Mandan al robot punto por punto |
+| `alinear.py` | Acomoda el mapa del robot sobre el plano |
+| `odom_ruidoso.py` | Mete el error de odometría |
+| `mundo.py` | Construye el piso en 3D |
+| `modelo.py` | Adapta el modelo de Waveshare (LiDAR de 270° y 8 m, movimiento plano) |
+| `nav2.yaml`, `slam.yaml` | Ajustes de navegación y SLAM |
+
+## Lo que hace falta en el PC
+
+ROS 2 Humble con Nav2, slam_toolbox, Gazebo Classic y el paquete `ugv_gazebo` de Waveshare ya compilado (`UGV_WS`, por defecto `~/Alpha_Builders/ugv_ws`).
+
 Los muros, puntos y coordenadas de la obra **no están en este repo** (es público). Se leen de `~/Alpha_Builders_datos/`:
 
 - `sim/escenario.json`: arranque, puntos, escombro, vista de la cámara y rutas de los datos (ver `escenario.ejemplo.json`).
+- `sim/escenario_obra14.json`: las 14 paradas de la obra.
 - Corte del modelo IFC (muros y columnas como segmentos) y lista de muros construidos.
 
-Para otro recorrido: `ESCENARIO=otro.json ./probar.sh` (archivo en la misma carpeta).
+## Límites
 
-Requiere ROS 2 Humble con Nav2, slam_toolbox, Gazebo Classic y el paquete `ugv_gazebo` de Waveshare (`UGV_WS`, por defecto `~/Alpha_Builders/ugv_ws`).
-
-    ./probar.sh      # abre Gazebo y RViz, recorre los puntos y guarda el mapa
-    ./lanzar.sh      # solo la simulación; destinos a mano con "Nav2 Goal" en RViz
-
-## Con errores de obra y alineación con el plano
-
-    ./probar_alineado.sh               # corrige los destinos acomodando el mapa sobre el plano
-    ./probar_alineado.sh sin-alinear   # mismos errores, sin corregir (para comparar)
-
-`probar.sh` sigue siendo el caso ideal.
-
-## Modelo y límites
-
-Del modelo de Waveshare se usa una copia con el LiDAR de 270° y 8 m, movimiento plano y una caja de colisión.
-
-Límites: sin huecos ni personas; el error de odometría es una aproximación (factor fijo de distancia y giro).
+Sin huecos ni personas. El error de odometría es un factor constante. Nada de esto se ha probado en el robot real.
