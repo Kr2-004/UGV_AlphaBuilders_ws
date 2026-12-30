@@ -16,7 +16,7 @@ estado() {
 registrar_wifi() {
   pgrep -f 'registro_wifi' >/dev/null && return
   setsid nohup bash -c 'while true; do
-    echo "$(TZ=America/Bogota date "+%F %T"),$(iw dev wlan0 station dump | awk "/signal:/{print \$2; exit}")"
+    echo "$(TZ=America/Bogota date "+%F %T"),$({ iw dev wlan0 link; iw dev wlan0 station dump; } | awk "/signal:/{print \$2; exit}")"
     sleep 2
   done >> "$HOME/wifi.csv"' registro_wifi >/dev/null 2>&1 < /dev/null &
 }
