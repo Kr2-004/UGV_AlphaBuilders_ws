@@ -6,6 +6,7 @@ Uso: pc/ver_capturas.py OBRA-20261230   (o la ruta de la carpeta)
 """
 import glob
 import html
+import math
 import os
 import sys
 import webbrowser
@@ -51,13 +52,19 @@ def informe(carpeta):
     if not puntos:
         raise SystemExit(f'No hay capturas en {carpeta}')
 
-    marcas, secciones = [], []
+    marcas, secciones, con_marca = [], [], set()
     for pid, evidencias in puntos.items():
-        en_mapa = [e for e in evidencias
-                   if isinstance(e['position'], dict) and e['position']['sistema'] == 'map']
-        if en_mapa:
-            e = en_mapa[0]
-            marcas.append((pid, e['position'], e['orientation']['robot_yaw_grados']))
+        sitios = []  # primera foto de cada sitio: más de 30 cm es otro sitio
+        for e in evidencias:
+            p = e['position']
+            if isinstance(p, dict) and p['sistema'] == 'map' and all(
+                    math.hypot(p['x_m'] - q['position']['x_m'], p['y_m'] - q['position']['y_m']) > 0.3
+                    for q in sitios):
+                sitios.append(e)
+        for n, e in enumerate(sitios, 1):
+            nombre = f'{pid}.{n}' if len(sitios) > 1 else pid
+            marcas.append((nombre, e['position'], e['orientation']['robot_yaw_grados']))
+        con_marca.update([pid] if sitios else [])
         s = [f'<h2>{html.escape(pid)}</h2><p>{html.escape(posicion(evidencias[0]))}. '
              f'{html.escape(evidencias[0]["timestamp"])}. Observación: {html.escape(evidencias[-1]["observation"])}</p>']
         fotos = []
@@ -79,7 +86,7 @@ def informe(carpeta):
         secciones.append(''.join(s))
 
     dibujo = mapa(carpeta, marcas)
-    sin = [p for p in puntos if p not in [m[0] for m in marcas]]
+    sin = [p for p in puntos if p not in con_marca]
     recorrido = (dibujo or '<p>No hay mapa.yaml en la carpeta.</p>') + \
         (f'<p><b>Sin posición en el mapa: {html.escape(", ".join(sin))}</b></p>' if sin else '')
     nombre = os.path.basename(carpeta)

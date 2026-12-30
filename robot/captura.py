@@ -11,12 +11,15 @@ Teclas (letra y Enter):
   e      foto dirigida al elemento  t  foto de detalle
   b      barrido automático (pan -60 a 60, tilt 0 y 30); Ctrl+C lo detiene
   o      obstáculo o hueco: pide el caso y las medidas y toma la foto
-  n      anotar observación         q  terminar el punto
+  n      anotar observación
+  g      guardar y pasar al siguiente punto (P01 -> P02)
+  q      terminar y salir
 """
 import argparse
 import json
 import math
 import os
+import re
 import subprocess
 import time
 from datetime import datetime, timedelta, timezone
@@ -58,6 +61,13 @@ class Captura:
         self.incompletas = []
         self.nodo.create_subscription(String, '/estado_sensores',
                                       lambda m: setattr(self, 'sensores', json.loads(m.data)), 10)
+        self.abrir(a.punto)
+
+    def abrir(self, punto):
+        """Empieza o retoma un punto."""
+        a = self.a
+        a.punto = punto
+        self.incompletas = []
         self.nota = ''
         self.carpeta = os.path.join(AQUI, 'datos', a.mision, a.punto)
         os.makedirs(self.carpeta, exist_ok=True)
@@ -221,6 +231,20 @@ def guardar_mapa(salida):
     return ok
 
 
+def siguiente(punto):
+    """P01 -> P02; si el nombre no acaba en número, le añade -2."""
+    m = re.search(r'\d+$', punto)
+    if not m:
+        return punto + '-2'
+    return punto[:m.start()] + str(int(m.group()) + 1).zfill(len(m.group()))
+
+
+def cerrar_punto(c):
+    ok = guardar_mapa(os.path.join(os.path.dirname(c.carpeta), 'mapa'))
+    anotar(c.carpeta, 'mapa guardado' if ok else 'NO se pudo guardar el mapa')
+    print(f'{len(c.evidencias)} evidencias en {c.carpeta}')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('punto')
@@ -244,7 +268,16 @@ def main():
                 if input('¿Salir igual? (s/n) ').strip().lower() != 's':
                     continue
             break
-        if k in pasos:
+        if k == 'g':
+            if c.incompletas:
+                print('Tomas incompletas en este punto:', *c.incompletas, sep='\n  ')
+                if input('¿Pasar igual? (s/n) ').strip().lower() != 's':
+                    continue
+            c.mover(0, 0)
+            cerrar_punto(c)
+            c.abrir(siguiente(a.punto))
+            print(f'Ahora en {a.punto}. Mueve el robot y sigue.')
+        elif k in pasos:
             c.mover(c.pan + pasos[k][0], c.tilt + pasos[k][1])
         elif k == 'c':
             c.mover(0, 0)
@@ -278,9 +311,7 @@ def main():
                 ev['observation'] = c.nota or NO
             c.guardar()
     c.mover(0, 0)
-    print(f'{len(c.evidencias)} evidencias en {c.carpeta}')
-    ok = guardar_mapa(os.path.join(os.path.dirname(c.carpeta), 'mapa'))
-    anotar(c.carpeta, 'mapa guardado' if ok else 'NO se pudo guardar el mapa')
+    cerrar_punto(c)
 
 
 if __name__ == '__main__':

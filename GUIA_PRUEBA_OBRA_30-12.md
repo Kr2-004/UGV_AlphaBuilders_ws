@@ -49,7 +49,8 @@ El mapa empieza donde está el robot al encender: **marca ese punto en el piso**
 | `b` | Barrido automático, unos 40 s. Robot quieto. `Ctrl+C` lo detiene |
 | `o` | Obstáculo o hueco: pide caso, distancia y altura o profundidad |
 | `n` | Anotar observación |
-| `q` | Terminar el punto |
+| `g` | **Siguiente punto** (`P01` → `P02`), sin salir. Úsala antes de moverte |
+| `q` | Terminar y salir |
 
 Si sale `TOMA INCOMPLETA`, repite antes de moverte.
 
@@ -83,7 +84,7 @@ Mide 5 o 6 distancias entre paredes o columnas y anótalas con una foto de dónd
 
 ## 6. Terminar
 1. Vuelve al punto marcado.
-2. El mapa se guarda solo en cada `q`. Para incluir la vuelta completa, abre un punto final (`python3 captura.py FIN --mision OBRA-20261230`) y sal con `q`.
+2. El mapa se guarda solo en cada `g` o `q`. Para incluir la vuelta completa, pulsa `g` al volver y luego `q`.
 3. Terminal 2: `Ctrl+C`.
 4. Conecta el **USB-C** y en el PC (no copies por WiFi):
 
