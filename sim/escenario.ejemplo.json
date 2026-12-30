@@ -1,0 +1,8 @@
+{
+ "inicio": [0.0, 0.0, 0.0],
+ "puntos": [["punto 1", 1.0, 0.0], ["inicio", 0.0, 0.0]],
+ "escombro": [[2.0, 1.0]],
+ "vista": [0.0, 0.0, 15.0],
+ "corte": "ifc_cruce/corte.json",
+ "muros": "ifc_cruce/muros.json"
+}
