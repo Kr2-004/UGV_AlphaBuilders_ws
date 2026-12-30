@@ -35,7 +35,7 @@ Los comandos del PC se corren desde la carpeta del repo.
 |---|---|---|
 | 0 | PC | `pc/pc.sh hora`. **Cada vez que se enciende el robot**, antes del paso 1 |
 | 1 | Robot | `ssh jetson@192.168.50.5`, `./modo_robot.sh ros`, `docker exec -it ugv_jetson_ros_humble bash`, `bash /home/ws/UGV_AlphaBuilders_ws/robot/iniciar_robot.sh` |
-| 2 | PC | `pc/pc.sh mapa` (solo para verlo; el mapa lo arma el robot) |
+| 2 | PC | No abrir `pc/pc.sh mapa` mientras se maneja: con RViz por WiFi se cayeron los sensores (una prueba, causa sin confirmar). El mapa lo arma el robot |
 | 3 | Robot | `ssh`, `docker exec -it ugv_jetson_ros_humble bash`, `ros2 run ugv_tools keyboard_ctrl` (i adelante, coma atrás, j/l girar, espacio parar) |
 | 4 | Robot | `ssh`, `docker exec -it ugv_jetson_ros_humble bash`, `cd /home/ws/UGV_AlphaBuilders_ws/robot`, `python3 captura.py P01 --planta "<planta>"` |
 
