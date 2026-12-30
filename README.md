@@ -35,7 +35,7 @@ Los comandos del PC se corren desde la carpeta del repo.
 |---|---|---|
 | 0 | PC | `pc/pc.sh hora`. **Cada vez que se enciende el robot**, antes del paso 1 |
 | 1 | Robot | `ssh jetson@192.168.50.5`, `./modo_robot.sh ros`, `docker exec -it ugv_jetson_ros_humble bash`, `bash /home/ws/UGV_AlphaBuilders_ws/robot/iniciar_robot.sh` |
-| 2 | PC | `pc/pc.sh mapa` |
+| 2 | PC | `pc/pc.sh mapa` (solo para verlo; el mapa lo arma el robot) |
 | 3 | Robot | `ssh`, `docker exec -it ugv_jetson_ros_humble bash`, `ros2 run ugv_tools keyboard_ctrl` (i adelante, coma atrás, j/l girar, espacio parar) |
 | 4 | Robot | `ssh`, `docker exec -it ugv_jetson_ros_humble bash`, `cd /home/ws/UGV_AlphaBuilders_ws/robot`, `python3 captura.py P01 --planta "<planta>"` |
 
@@ -43,6 +43,7 @@ Los comandos del PC se corren desde la carpeta del repo.
 1. Llegar con el teleop y soltar las teclas. Orientar el **robot** hacia el elemento: la OAK-D es fija y solo mira al frente.
 2. `p` panorámica, apuntar con `a d w s`, `e` dirigida.
 3. En otra terminal del PC: `pc/pc.sh ver P01`. Si una foto salió mal, corregir con `a d w s` y repetirla (no borra la anterior).
+   - `b` barre y fotografía sola 10 posiciones (robot quieto). `o` toma un obstáculo o hueco con su caso y medidas.
 4. Acercarse, `t` detalle (la cámara no tiene zoom óptico).
 5. `n` anotar lo que se ve a ojo, `q`.
 6. Celular: las mismas 3 vistas; anotar la hora y el punto.
