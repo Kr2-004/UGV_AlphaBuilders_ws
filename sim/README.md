@@ -12,6 +12,15 @@ Requiere ROS 2 Humble con Nav2, slam_toolbox, Gazebo Classic y el paquete `ugv_g
     ./probar.sh      # abre Gazebo y RViz, recorre los puntos y guarda el mapa
     ./lanzar.sh      # solo la simulación; destinos a mano con "Nav2 Goal" en RViz
 
+## Con errores de obra y alineación con el plano
+
+    ./probar_alineado.sh               # corrige los destinos acomodando el mapa sobre el plano
+    ./probar_alineado.sh sin-alinear   # mismos errores, sin corregir (para comparar)
+
+`probar.sh` sigue siendo el caso ideal.
+
+## Modelo y límites
+
 Del modelo de Waveshare se usa una copia con el LiDAR de 270° y 8 m, movimiento plano y una caja de colisión.
 
-Límites: odometría exacta (sin patinaje), sin huecos ni personas; no prueba la alineación en vivo con el IFC.
+Límites: sin huecos ni personas; el error de odometría es una aproximación (factor fijo de distancia y giro).
