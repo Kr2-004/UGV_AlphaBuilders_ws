@@ -83,13 +83,17 @@ Mide 5 o 6 distancias entre paredes o columnas y anótalas con una foto de dónd
 
 ## 6. Terminar
 1. Vuelve al punto marcado.
-2. **Antes de cerrar la terminal 2**, en el PC: `pc/pc.sh guardar_mapa` (sin probar desde el PC; si falla, sigue: el recorrido queda grabado).
+2. El mapa se guarda solo en cada `q`. Para incluir la vuelta completa, abre un punto final (`python3 captura.py FIN --mision OBRA-20261230`) y sal con `q`.
 3. Terminal 2: `Ctrl+C`.
 4. Conecta el **USB-C** y en el PC (no copies por WiFi):
 
        ROBOT_IP=192.168.55.1 pc/pc.sh traer
 
    Si pregunta si confías en el equipo, responde `yes`.
+
+5. Ver el mapa con los puntos y sus fotos:
+
+       pc/ver_capturas.py OBRA-20261230
 
 ## Si algo falla
 | Síntoma | Qué hacer |
