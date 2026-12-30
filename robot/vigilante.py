@@ -153,6 +153,15 @@ def main():
                              stdout=open(os.path.join(LOG, 'pantilt_tf.log'), 'w'), stderr=subprocess.STDOUT,
                              start_new_session=True)
 
+    # mapa en el robot: scan_fijo deja siempre 500 puntos, si no slam_toolbox descarta barridos
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    slam = [subprocess.Popen(orden, stdout=open(os.path.join(LOG, f'{nombre}.log'), 'w'),
+                             stderr=subprocess.STDOUT, start_new_session=True)
+            for nombre, orden in (
+                ('scan_fijo', [sys.executable, os.path.join(aqui, 'slam', 'scan_fijo.py')]),
+                ('slam', ['ros2', 'run', 'slam_toolbox', 'async_slam_toolbox_node', '--ros-args',
+                          '--params-file', os.path.join(aqui, 'slam', 'slam.yaml')]))]
+
     jetson = open(os.path.join(LOG, 'jetson.csv'), 'w', buffering=1)  # línea a línea: sobrevive a un apagado
     jetson.write('hora,v_bateria,v_jetson,a_jetson,w_jetson,tj_c,ram_mb,swap_mb\n')
 
@@ -235,7 +244,7 @@ def main():
                 anotar(f'{u.nombre}: NO SE RECUPERA tras 3 intentos. Reinicia el robot si sigue así.')
 
     anotar('Apagando')
-    todos = [u.proc for u in (lidar, pantilt, oak, base) if u.proc] + [bag, nucleo, pt_tf]
+    todos = [u.proc for u in (lidar, pantilt, oak, base) if u.proc] + [bag, nucleo, pt_tf, *slam]
     for s, espera in ((signal.SIGINT, 8), (signal.SIGTERM, 3), (signal.SIGKILL, 1)):
         for p in todos:
             try:

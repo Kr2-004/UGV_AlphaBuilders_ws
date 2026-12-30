@@ -2,7 +2,7 @@
 # Comandos del PC para la obra. Uso: pc.sh <acción>   (IP del robot en ROBOT_IP)
 #   actualizar  git pull en el robot                hora      pone en hora el robot
 #   ver P01   baja las fotos del punto y las abre
-#   mapa      SLAM + RViz                       guardar_mapa
+#   mapa      ver el mapa                       guardar_mapa
 #   rearmar   permitir movimiento (antes del teleop)
 #   teleop    mover el robot con el teclado     traer     baja los datos del robot
 #   orden X.json  envía una orden de misión     recibir X.json  copia y verifica la misión
@@ -32,13 +32,7 @@ case "$1" in
     CARPETA=$(ls -dt "$DATOS"/datos/*/"$2" 2>/dev/null | head -1)
     [ -n "$CARPETA" ] || { echo "No hay capturas de $2"; exit 1; }
     ls "$CARPETA"; xdg-open "$CARPETA" ;;
-  mapa)
-    # en su propio grupo, para cerrar también el nodo que lanza
-    setsid ros2 launch slam_toolbox online_async_launch.py use_sim_time:=false &
-    SLAM=$!
-    cerrar() { kill -INT -- -$SLAM 2>/dev/null; sleep 3; kill -KILL -- -$SLAM 2>/dev/null; }
-    trap cerrar EXIT
-    trap 'exit 0' INT TERM HUP
+  mapa)  # el mapa lo arma el robot (iniciar_robot.sh); aquí solo se ve
     rviz2 -d "$DIR/mapa.rviz" ;;
   guardar_mapa)
     # con nombre de misión queda junto a sus fotos y sale en el informe

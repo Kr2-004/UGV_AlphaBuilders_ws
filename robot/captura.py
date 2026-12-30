@@ -9,6 +9,8 @@ Teclas (letra y Enter):
   w / s  subir / bajar 10°          c  centrar
   p      panorámica (pan -60, 0, 60)
   e      foto dirigida al elemento  t  foto de detalle
+  b      barrido automático (pan -60 a 60, tilt 0 y 30); Ctrl+C lo detiene
+  o      obstáculo o hueco: pide el caso y las medidas y toma la foto
   n      anotar observación         q  terminar el punto
 """
 import argparse
@@ -32,6 +34,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 NO = 'no disponible'
 INTENTOS = 3
 ESPERA_RECUPERACION = 45  # s
+BARRIDO_PAN, BARRIDO_TILT = (-60, -30, 0, 30, 60), (0, 30)
 # dato que se pide -> programa que lo entrega
 FUENTE = {'pantilt': 'pantilt', 'oak_color': 'oak', 'oak_profundidad': 'oak', 'lidar': 'lidar'}
 
@@ -109,7 +112,18 @@ class Captura:
             self.girar(1)
         return False
 
-    def capturar(self, tipo):
+    def barrido(self):
+        """Recorre las posiciones de la pan-tilt y captura en cada una."""
+        t0 = time.time()
+        total = len(BARRIDO_PAN) * len(BARRIDO_TILT)
+        for tilt in BARRIDO_TILT:
+            for pan in BARRIDO_PAN:
+                self.mover(pan, tilt, compensar=True)
+                self.capturar(f'barrido_pan{pan:+d}_tilt{tilt:+d}')
+        self.mover(0, 0)
+        print(f'Barrido de {total} posiciones en {time.time() - t0:.0f} s')
+
+    def capturar(self, tipo, extra=None):
         t0 = time.time()
         ahora = datetime.now(BOGOTA)
         base = f'{self.a.punto}_{ahora:%Y%m%dT%H%M%S}_{tipo}'
@@ -172,6 +186,7 @@ class Captura:
             'source': 'robot',
             'sensor_id': ['pantilt', 'oak-d-lite', 'lidar-d500'],
             'observation': self.nota or NO,
+            **(extra or {}),
         })
         self.guardar()
         faltan = [k for k, v in archivos.items() if v == NO]
@@ -222,6 +237,21 @@ def main():
             c.capturar('dirigida')
         elif k == 't':
             c.capturar('detalle')
+        elif k == 'b':
+            try:
+                c.barrido()
+            except KeyboardInterrupt:
+                print('\nBarrido detenido; lo capturado queda guardado.')
+                c.mover(0, 0)
+        elif k == 'o':
+            caso = input('Caso (p. ej. escombro, cable, borde de losa): ').strip()
+            if not caso:
+                print('Sin caso no se toma la foto.')
+                continue
+            c.capturar('obstaculo', {
+                'caso': caso,
+                'distancia_real_cm': input('Distancia desde el frente del robot, cm: ').strip() or NO,
+                'altura_o_profundidad_cm': input('Altura o profundidad real, cm: ').strip() or NO})
         elif k == 'n':
             c.nota = input('Observación (qué se ve): ').strip()
             for ev in c.evidencias:

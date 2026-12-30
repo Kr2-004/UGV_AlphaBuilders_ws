@@ -15,7 +15,7 @@ unset FASTRTPS_DEFAULT_PROFILES_FILE
 export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1
 
 TMP=$(mktemp -d)
-sed -e 's/map_update_interval: .*/map_update_interval: 1.0/' -e "s/^\( *\)resolution: .*/\1resolution: $RES/" \
+sed -e 's/map_update_interval: .*/map_update_interval: 1.0/' -e 's#scan_topic: .*#scan_topic: /scan_fijo#' -e "s/^\( *\)resolution: .*/\1resolution: $RES/" \
   -e 's/minimum_travel_distance: .*/minimum_travel_distance: 0.2/' -e 's/minimum_travel_heading: .*/minimum_travel_heading: 0.2/' \
   /opt/ros/humble/share/slam_toolbox/config/mapper_params_online_async.yaml > "$TMP/slam.yaml"
 
@@ -27,6 +27,7 @@ trap apagar EXIT
 
 # si el mapa en vivo estaba abierto al grabar, el bag trae su transformada map->odom: se descarta
 setsid python3 "$DIR/filtrar_tf.py" 2>"$TMP/filtro.log" & PIDS+=($!)
+setsid python3 "$DIR/../robot/slam/scan_fijo.py" 2>"$TMP/scan_fijo.log" & PIDS+=($!)
 setsid ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true slam_params_file:="$TMP/slam.yaml" \
   > "$TMP/slam.log" 2>&1 & PIDS+=($!)
 setsid rviz2 -d "$DIR/mapa.rviz" --ros-args -p use_sim_time:=true > "$TMP/rviz.log" 2>&1 & PIDS+=($!)
