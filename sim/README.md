@@ -33,6 +33,15 @@ En una terminal del PC (con pantalla, para ver Gazebo y RViz):
 | Alineando | 9 de 9 a menos de 0,5 m del punto real (mediana 0,23 m) |
 | Sin alinear | 2 de 9 (mediana 0,79 m) |
 
+## Cadenas de humedad y OAK-D
+
+Las cadenas miden 15 cm y el LiDAR (17,7 cm) pasa por encima. Si el escenario tiene la clave `cadenas` (archivo de segmentos, fuera del repo), se agregan al mundo. Con `OAK=1` se simula la cámara de profundidad y sus obstáculos van a una capa aparte de Nav2.
+
+    ESCENARIO=escenario_cadenas.json ./probar.sh          # sin cámara
+    OAK=1 ESCENARIO=escenario_cadenas.json ./probar.sh    # con cámara
+
+Resultado (31/12/2026, caso ideal): sin cámara 2 de 7 y atascado; con cámara 8 de 9 en dos corridas, con un fallo distinto en cada una. La capa de la cámara no borra obstáculos, así que una persona quedaría marcada.
+
 ## Errores de obra
 
 `lanzar_alineado.sh` coloca el robot corrido de donde cree estar y mide mal su odometría. Se pueden cambiar:
@@ -56,6 +65,8 @@ Ejemplo: `ERROR_X=0.6 ERROR_GIRO_INICIAL=15 ./probar_alineado.sh`
 | `alinear.py` | Acomoda el mapa del robot sobre el plano |
 | `odom_ruidoso.py` | Mete el error de odometría |
 | `mundo.py` | Construye el piso en 3D |
+| `oak_sim.py` | Deja la cámara simulada como la OAK-D: alcance y ruido |
+| `nav2_oak.py` | Agrega a `nav2.yaml` la capa de la cámara |
 | `modelo.py` | Adapta el modelo de Waveshare (LiDAR de 270° y 8 m, movimiento plano) |
 | `nav2.yaml`, `slam.yaml` | Ajustes de navegación y SLAM |
 
@@ -71,4 +82,4 @@ Los muros, puntos y coordenadas de la obra **no están en este repo** (es públi
 
 ## Límites
 
-Sin huecos ni personas. El error de odometría es un factor constante. Nada de esto se ha probado en el robot real.
+Sin huecos ni personas. No se ha probado la cámara junto con la alineación. El error de odometría es un factor constante. Nada de esto se ha probado en el robot real.
