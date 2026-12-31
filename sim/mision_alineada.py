@@ -32,12 +32,14 @@ def error_ubicacion(): return float(np.linalg.norm(al_plano(T,robot()[None])[0]-
 def enviar(q):
     p=PoseStamped(); p.header.frame_id='map'; p.pose.position.x,p.pose.position.y=float(q[0]),float(q[1]); p.pose.orientation.w=1.0; nav.goToPose(p)
 print('alineación:',('activada' if ALINEAR else 'DESACTIVADA'),flush=True)
-errores=[]
+errores=[]; historia=open(SIM+'ubicacion.jsonl','w')
+def anotar(n):   # error de ubicación a lo largo del recorrido
+    if robot() is not None: historia.write(json.dumps([n,ahora(),*dato['real'],error_ubicacion(),*T])+'\n'); historia.flush()
 for nombre,x,y in PUNTOS:
     meta=np.array([x,y]); alinear(); destino=al_mapa(T,meta[None])[0]; ini=ult=ahora(); enviar(destino); cancelado=False
     while not nav.isTaskComplete():
         if ahora()-ult>4:
-            ult=ahora(); alinear(); nuevo=al_mapa(T,meta[None])[0]
+            ult=ahora(); alinear(); anotar(nombre); nuevo=al_mapa(T,meta[None])[0]
             if np.linalg.norm(nuevo-destino)>0.25: destino=nuevo; enviar(destino)   # el destino se corrigió
         if ahora()-ini>180: nav.cancelTask(); cancelado=True; break
     ok=nav.getResult()==TaskResult.SUCCEEDED and not cancelado
