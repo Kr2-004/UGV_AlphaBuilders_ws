@@ -42,6 +42,23 @@ Las cadenas miden 15 cm y el LiDAR (17,7 cm) pasa por encima. Si el escenario ti
 
 Resultado (31/12/2026, caso ideal): sin cámara 2 de 7 y atascado; con cámara 8 de 9 en dos corridas, con un fallo distinto en cada una. La capa de la cámara no borra obstáculos, así que una persona quedaría marcada.
 
+## Escenario realista
+
+- `ERROR_VARIABLE=1`: el error de odometría cambia cada medio metro o 45 grados, hay deriva y patinadas (`SEMILLA` cambia la secuencia).
+- El escenario puede traer `obstaculos` (`[x, y, giro, ancho, fondo, alto]`) y `huecos` (`[x, y, ancho, largo]`).
+- Con `OAK=1`, lo que la cámara ve bajo el piso se marca como obstáculo. Esto solo existe en la simulación.
+
+    OAK=1 ERROR_VARIABLE=1 ESCENARIO=escenario_realista.json ./probar_alineado.sh
+
+Resultados (31/12/2026, una corrida de cada caso):
+
+| Prueba | Resultado |
+|---|---|
+| Alineando con error variable | 8 de 9; al final el error de ubicación saltó a 1,06 m |
+| Además cadenas, 14 obstáculos, 4 huecos y cámara | 5 de 8 probados; atascado en una tabla de 5 cm |
+
+**Los huecos no quedaron verificados:** no hubo caídas, pero la cámara no marcó ninguno de los 4 y no se comprobó que llegara a verlos de frente.
+
 ## Errores de obra
 
 `lanzar_alineado.sh` coloca el robot corrido de donde cree estar y mide mal su odometría. Se pueden cambiar:
@@ -82,4 +99,4 @@ Los muros, puntos y coordenadas de la obra **no están en este repo** (es públi
 
 ## Límites
 
-Sin huecos ni personas. No se ha probado la cámara junto con la alineación. El error de odometría es un factor constante. Nada de esto se ha probado en el robot real.
+Sin personas. La detección de huecos no está verificada. Sin `ERROR_VARIABLE`, el error de odometría es un factor constante. Nada de esto se ha probado en el robot real.
